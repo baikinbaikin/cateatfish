@@ -13,7 +13,8 @@
       "WebFetch(domain:emanueleferonato.com)",
       "Bash(npm install:*)",
       "Bash(npx tsc:*)",
-      "Bash(npx vitest:*)"
+      "Bash(npx vitest:*)",
+      "Bash(npx vite:*)"
     ]
   }
 }

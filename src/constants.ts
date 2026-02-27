@@ -77,4 +77,4 @@ export const MAX_PARTY_SIZE = 3;
 export const MAX_WAVES = 3;
 
 // === Version ===
-export const VERSION = '0.1.0';
+export const VERSION = '0.6.0';

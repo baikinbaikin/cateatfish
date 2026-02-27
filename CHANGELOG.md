@@ -1,12 +1,63 @@
 # Changelog
 
+## [0.6.0] - 2026-02-27
+### Added
+- ObjectPool 物件池避免 GC 卡頓
+- 寶石消除粒子效果（顏色化碎片散射）
+- 屬性克制視覺提示（"SUPER EFFECTIVE!" 文字動畫）
+- 場景轉場淡入淡出動畫（300ms）
+
+### Changed
+- 版本號更新至 0.6.0
+
+## [0.5.0] - 2026-02-27
+### Added
+- BootScene 載入進度條 + 存檔讀取 + 淡入淡出
+- MainMenuScene 標題動畫 + 裝飾寶石動效
+- LevelSelectScene 關卡鎖定/星級/波次 + 金幣顯示
+- BattleResultScene 勝利/失敗結算 + 星級 + 金幣獎勵 + 重試
+- GameState 全域狀態管理 (金幣、解鎖進度、星級)
+- SaveManager localStorage 讀寫
+- 場景流程: Boot → Menu → LevelSelect → Battle → Result → LevelSelect
+- 關卡解鎖邏輯
+
+## [0.4.0] - 2026-02-27
+### Added
+- ElementSystem 紅>綠>藍>紅 + 黃↔紫 屬性克制
+- DamageCalculator 完整傷害公式
+- BattleManager 回合狀態機 (INIT→PLAYER→RESOLVE→ATTACK→ENEMY→CHECK)
+- EnemyAI 倒數攻擊邏輯
+- WaveManager 波次管理
+- EnemyRenderer + HeroBattleRenderer 戰鬥渲染器
+- HealthBar, CountdownBadge, DamageNumber, PixelButton UI 元件
+- 3 英雄 + 6 敵人 + 3 測試關卡
+
+## [0.3.0] - 2026-02-27
+### Added
+- BoardRenderer 棋盤渲染 (Board → Phaser Sprite)
+- GemAnimator swap/highlight/destroy/drop/fill 動畫
+- 觸控輸入: 點擊選取 + 滑動交換
+- ChainTimer 5 秒限時連鎖整合
+- TimerBar 底部計時條 (綠→黃→紅)
+- ComboDisplay Combo 文字彈出
+
+## [0.2.0] - 2026-02-27
+### Added
+- Tile 寶石資料結構
+- Board 7x7 棋盤（無預存配對初始化、交換、洗牌）
+- MatchDetector 3+ 配對偵測 + L/T 分類
+- BoardFiller 重力掉落 + 新寶石填充
+- SwapValidator 4 方向鄰接驗證
+- ComboTracker Combo 倍率計算
+- ChainTimer 限時連鎖控制器
+- Vitest 單元測試 40 項
+
 ## [0.1.0] - 2026-02-27
 ### Added
 - 初始化 Phaser 3 + Vite + TypeScript 專案骨架
 - 像素完美渲染設定 (360x640 內部解析度, pixelArt + roundPixels)
 - 基礎目錄結構 (scenes/, match3/, battle/, rendering/, ui/, utils/, data/)
-- Stub 場景：BootScene, MainMenuScene, LevelSelectScene, BattleScene, BattleResultScene
-- 全域常數定義 (constants.ts)
-- EventBus 事件匯流排 + MathUtils 工具函式
-- 佔位圖素生成（寶石 16x16、英雄/敵人 32x32）
+- Stub 場景
+- 全域常數定義 + EventBus + MathUtils
+- 佔位圖素生成
 - 版本號顯示於遊戲畫面左下角

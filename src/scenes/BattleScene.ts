@@ -371,6 +371,26 @@ export class BattleScene extends Phaser.Scene {
           color,
           isAdvantage: result.isAdvantage,
         });
+
+        // "SUPER EFFECTIVE!" text
+        if (result.isAdvantage) {
+          const seText = this.add.text(enemyPos.x, enemyPos.y - 20, 'SUPER EFFECTIVE!', {
+            fontSize: '10px',
+            color: '#ff8800',
+            fontFamily: 'monospace',
+            fontStyle: 'bold',
+            stroke: '#000000',
+            strokeThickness: 2,
+          }).setOrigin(0.5);
+
+          this.tweens.add({
+            targets: seText,
+            y: seText.y - 20,
+            alpha: 0,
+            duration: 1000,
+            onComplete: () => seText.destroy(),
+          });
+        }
       }
 
       if (result.targetKilled) {

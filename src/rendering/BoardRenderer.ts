@@ -99,16 +99,18 @@ export class BoardRenderer {
   /** Destroy matched tile sprites. */
   async animateDestroy(groups: MatchGroup[]): Promise<void> {
     const sprites: Phaser.GameObjects.Sprite[] = [];
+    const gemColors = new Map<number, number>();
     for (const group of groups) {
       for (const tile of group.tiles) {
         const sprite = this.spriteMap.get(tile.id);
         if (sprite) {
           sprites.push(sprite);
+          gemColors.set(tile.id, tile.color);
           this.spriteMap.delete(tile.id);
         }
       }
     }
-    await animateDestroy(this.scene, sprites);
+    await animateDestroy(this.scene, sprites, gemColors);
   }
 
   /** Animate chain resolution: drops + fills. */

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ANIM_SWAP, ANIM_DESTROY, ANIM_DROP, ANIM_FILL, TILE_SIZE } from '../constants';
+import { ANIM_SWAP, ANIM_DESTROY, ANIM_DROP, ANIM_FILL, TILE_SIZE, GEM_COLOR_HEX, GemColor } from '../constants';
 
 export function animateSwap(
   scene: Phaser.Scene,
@@ -65,6 +65,7 @@ export function animateMatchHighlight(
 export function animateDestroy(
   scene: Phaser.Scene,
   sprites: Phaser.GameObjects.Sprite[],
+  gemColors?: Map<number, GemColor>,
 ): Promise<void> {
   return new Promise((resolve) => {
     if (sprites.length === 0) {
@@ -74,6 +75,15 @@ export function animateDestroy(
 
     let done = 0;
     for (const sprite of sprites) {
+      // Spawn particles
+      if (gemColors) {
+        const tileId = sprite.getData('tileId') as number;
+        const color = gemColors.get(tileId);
+        if (color !== undefined) {
+          spawnDestroyParticles(scene, sprite.x, sprite.y, GEM_COLOR_HEX[color]);
+        }
+      }
+
       scene.tweens.add({
         targets: sprite,
         scaleX: 0,
@@ -89,6 +99,27 @@ export function animateDestroy(
       });
     }
   });
+}
+
+function spawnDestroyParticles(scene: Phaser.Scene, x: number, y: number, color: number): void {
+  const count = 6;
+  for (let i = 0; i < count; i++) {
+    const angle = (Math.PI * 2 * i) / count;
+    const speed = 30 + Math.random() * 30;
+    const px = scene.add.rectangle(x, y, 3, 3, color);
+
+    scene.tweens.add({
+      targets: px,
+      x: x + Math.cos(angle) * speed,
+      y: y + Math.sin(angle) * speed,
+      alpha: 0,
+      scaleX: 0,
+      scaleY: 0,
+      duration: 300 + Math.random() * 200,
+      ease: 'Power2',
+      onComplete: () => px.destroy(),
+    });
+  }
 }
 
 export function animateDrop(
