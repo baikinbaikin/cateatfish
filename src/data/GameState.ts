@@ -5,6 +5,7 @@ export interface GameStateData {
   unlockedLevels: number; // highest unlocked level ID
   levelStars: Record<number, number>; // levelId -> stars (0-3)
   heroIds: string[];
+  selectedPartyIds: string[]; // ordered party (slot 0 = leader)
   version: string;
   musicVolume: number;  // 0.0~1.0
   sfxVolume: number;    // 0.0~1.0
@@ -15,6 +16,7 @@ const INITIAL_STATE: GameStateData = {
   unlockedLevels: 1,
   levelStars: {},
   heroIds: ['hero_fire', 'hero_water', 'hero_nature'],
+  selectedPartyIds: ['hero_fire', 'hero_water', 'hero_nature'],
   version: '0.5.0',
   musicVolume: DEFAULT_MUSIC_VOLUME,
   sfxVolume: DEFAULT_SFX_VOLUME,
@@ -33,6 +35,14 @@ class GameStateManager {
 
   get gold(): number {
     return this._state.gold;
+  }
+
+  get selectedPartyIds(): string[] {
+    return this._state.selectedPartyIds;
+  }
+
+  set selectedPartyIds(ids: string[]) {
+    this._state.selectedPartyIds = [...ids];
   }
 
   get musicVolume(): number {

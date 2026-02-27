@@ -3,6 +3,7 @@ import { GAME_WIDTH, GAME_HEIGHT } from '../constants';
 import { LEVEL_DATABASE } from '../data/LevelDatabase';
 import { GameState } from '../data/GameState';
 import { AudioManager } from '../audio/AudioManager';
+import { getHeroDef } from '../data/HeroDatabase';
 
 export class LevelSelectScene extends Phaser.Scene {
   constructor() {
@@ -20,6 +21,35 @@ export class LevelSelectScene extends Phaser.Scene {
       color: '#ffffff',
       fontFamily: 'monospace',
       fontStyle: 'bold',
+    }).setOrigin(0.5);
+
+    // Team button (header right)
+    const teamBtn = this.add.text(GAME_WIDTH - 20, 48, 'TEAM >', {
+      fontSize: '12px',
+      color: '#44ccff',
+      fontFamily: 'monospace',
+      fontStyle: 'bold',
+    }).setOrigin(1, 0.5).setInteractive({ useHandCursor: true });
+
+    teamBtn.on('pointerover', () => teamBtn.setColor('#ffffff'));
+    teamBtn.on('pointerout', () => teamBtn.setColor('#44ccff'));
+    teamBtn.on('pointerdown', () => {
+      AudioManager.playSFX('button_click');
+      this.cameras.main.fadeOut(300, 0, 0, 0);
+      this.cameras.main.once('camerafadeoutcomplete', () => {
+        this.scene.start('TeamSelectScene', { returnScene: 'LevelSelectScene' });
+      });
+    });
+
+    // Party preview (under header)
+    const partyIds = GameState.selectedPartyIds;
+    const partyNames = partyIds
+      .map((id) => getHeroDef(id)?.name ?? '?')
+      .join(' ');
+    this.add.text(GAME_WIDTH / 2, 78, `隊伍: ${partyNames}`, {
+      fontSize: '9px',
+      color: '#666666',
+      fontFamily: 'monospace',
     }).setOrigin(0.5);
 
     // Gold display

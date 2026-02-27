@@ -1,4 +1,4 @@
-import { DEFAULT_MUSIC_VOLUME, DEFAULT_SFX_VOLUME } from '../constants';
+import { DEFAULT_MUSIC_VOLUME, DEFAULT_SFX_VOLUME, MAX_PARTY_SIZE } from '../constants';
 import { GameState, GameStateData } from './GameState';
 
 const SAVE_KEY = 'matchland_save';
@@ -15,6 +15,9 @@ export function saveGame(): void {
 function migrateSaveData(data: GameStateData): GameStateData {
   if (data.musicVolume === undefined) data.musicVolume = DEFAULT_MUSIC_VOLUME;
   if (data.sfxVolume === undefined) data.sfxVolume = DEFAULT_SFX_VOLUME;
+  if (!data.selectedPartyIds || data.selectedPartyIds.length === 0) {
+    data.selectedPartyIds = (data.heroIds ?? []).slice(0, MAX_PARTY_SIZE);
+  }
   return data;
 }
 

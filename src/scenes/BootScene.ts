@@ -99,9 +99,9 @@ export class BootScene extends Phaser.Scene {
   }
 
   private generatePlaceholderTextures(): void {
-    const heroColors = [0xe74c3c, 0x3498db, 0x2ecc71];
-    const heroNames = ['hero_0', 'hero_1', 'hero_2'];
-    for (let i = 0; i < 3; i++) {
+    const heroColors = [0xe74c3c, 0x3498db, 0x2ecc71, 0xf1c40f, 0x9b59b6, 0xff69b4, 0xe74c3c, 0x3498db];
+    const heroNames = ['hero_0', 'hero_1', 'hero_2', 'hero_3', 'hero_4', 'hero_5', 'hero_6', 'hero_7'];
+    for (let i = 0; i < heroColors.length; i++) {
       const g = this.add.graphics();
       g.fillStyle(heroColors[i], 1);
       g.fillRect(0, 0, 32, 32);

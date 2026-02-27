@@ -82,6 +82,14 @@ export class BattleManager {
     if (heroDefs && heroDefs.length > 0) {
       this.leaderSkill = heroDefs[0].leaderSkill;
     }
+
+    // hpBoost: multiply all heroes' maxHp & hp at start
+    if (this.leaderSkill?.type === 'hpBoost') {
+      for (const hero of this._heroes) {
+        hero.maxHp = Math.round(hero.maxHp * this.leaderSkill.multiplier);
+        hero.hp = hero.maxHp;
+      }
+    }
   }
 
   get state(): BattleState {
@@ -225,7 +233,8 @@ export class BattleManager {
     let heal: HealResult | null = null;
     const heartGems = colorCounts.get(GemColor.HEART) ?? 0;
     if (heartGems >= 3) {
-      const healAmount = heartGems * 50; // Simple M1 healing formula
+      const healMult = this.leaderSkill?.type === 'healBoost' ? this.leaderSkill.multiplier : 1.0;
+      const healAmount = Math.round(heartGems * 50 * healMult);
       for (const hero of this.aliveHeroes) {
         hero.hp = Math.min(hero.maxHp, hero.hp + healAmount);
       }

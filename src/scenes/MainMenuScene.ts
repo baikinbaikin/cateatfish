@@ -47,6 +47,24 @@ export class MainMenuScene extends Phaser.Scene {
       });
     }
 
+    // Team button
+    const teamBtn = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 25, '[ TEAM ]', {
+      fontSize: '16px',
+      color: '#44ccff',
+      fontFamily: 'monospace',
+      fontStyle: 'bold',
+    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+    teamBtn.on('pointerover', () => teamBtn.setColor('#ffffff'));
+    teamBtn.on('pointerout', () => teamBtn.setColor('#44ccff'));
+    teamBtn.on('pointerdown', () => {
+      AudioManager.playSFX('button_click');
+      this.cameras.main.fadeOut(300, 0, 0, 0);
+      this.cameras.main.once('camerafadeoutcomplete', () => {
+        this.scene.start('TeamSelectScene', { returnScene: 'MainMenuScene' });
+      });
+    });
+
     // Start button
     const startBtn = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 60, '[ START ]', {
       fontSize: '22px',

@@ -245,4 +245,85 @@ describe('BattleManager', () => {
       expect(hero.hp).toBe(500); // capped at maxHp, not 480+150=630
     }
   });
+
+  it('should apply hpBoost leader skill: all heroes maxHp/hp ×1.2', () => {
+    const hpBoostDefs: HeroDef[] = [
+      {
+        id: 'hero_blue2', name: '冰盾', color: GemColor.BLUE, hp: 950, attack: 90,
+        leaderSkill: { name: '冰盾守護', description: '全隊 HP +20%', type: 'hpBoost', multiplier: 1.2 },
+      },
+    ];
+
+    const heroes = testHeroes.map((h) => ({ ...h }));
+    const bmHp = new BattleManager(testLevel, heroes, hpBoostDefs);
+
+    // hero_1: 500 * 1.2 = 600, hero_2: 500 * 1.2 = 600
+    expect(bmHp.heroes[0].maxHp).toBe(600);
+    expect(bmHp.heroes[0].hp).toBe(600);
+    expect(bmHp.heroes[1].maxHp).toBe(600);
+    expect(bmHp.heroes[1].hp).toBe(600);
+  });
+
+  it('should apply healBoost leader skill: heal amount multiplied', () => {
+    const healBoostDefs: HeroDef[] = [
+      {
+        id: 'hero_heart', name: '月華', color: GemColor.HEART, hp: 1000, attack: 70,
+        leaderSkill: { name: '生命祝福', description: '治療效果 +30%', type: 'healBoost', multiplier: 1.3 },
+      },
+    ];
+
+    const heroes = testHeroes.map((h) => ({ ...h, hp: 300 }));
+    const bmHealBoost = new BattleManager(testLevel, heroes, healBoostDefs);
+    bmHealBoost.start();
+
+    const result = bmHealBoost.resolveMatches({
+      matches: [
+        { tiles: [{ id: 0 }, { id: 1 }, { id: 2 }] as any, color: GemColor.HEART, type: 'three' as any },
+      ],
+      chainSteps: [],
+      comboMultiplier: 1.0,
+      comboCount: 1,
+    });
+
+    // 3 * 50 * 1.3 = 195
+    expect(result.heal).toEqual({ amount: 195, gemCount: 3 });
+    for (const hero of bmHealBoost.aliveHeroes) {
+      expect(hero.hp).toBe(495); // 300 + 195
+    }
+  });
+
+  it('should work with a 5-hero party', () => {
+    const fiveHeroes: BattleHero[] = [
+      { id: 'h1', name: 'H1', color: GemColor.RED, hp: 500, maxHp: 500, attack: 100, critRate: CRIT_RATE_BASE, critMultiplier: CRIT_MULTIPLIER_DEFAULT },
+      { id: 'h2', name: 'H2', color: GemColor.BLUE, hp: 500, maxHp: 500, attack: 80, critRate: CRIT_RATE_BASE, critMultiplier: CRIT_MULTIPLIER_DEFAULT },
+      { id: 'h3', name: 'H3', color: GemColor.GREEN, hp: 500, maxHp: 500, attack: 90, critRate: CRIT_RATE_BASE, critMultiplier: CRIT_MULTIPLIER_DEFAULT },
+      { id: 'h4', name: 'H4', color: GemColor.YELLOW, hp: 500, maxHp: 500, attack: 110, critRate: CRIT_RATE_BASE, critMultiplier: CRIT_MULTIPLIER_DEFAULT },
+      { id: 'h5', name: 'H5', color: GemColor.PURPLE, hp: 500, maxHp: 500, attack: 120, critRate: CRIT_RATE_BASE, critMultiplier: CRIT_MULTIPLIER_DEFAULT },
+    ];
+
+    const bm5 = new BattleManager(testLevel, fiveHeroes);
+    bm5.start();
+    expect(bm5.heroes).toHaveLength(5);
+    expect(bm5.aliveHeroes).toHaveLength(5);
+
+    // All 5 heroes alive, enemy turn targets random alive hero
+    bm5.processEnemyTurn();
+    expect(bm5.heroes).toHaveLength(5);
+  });
+
+  it('should not apply hpBoost to healBoost leader and vice versa', () => {
+    // healBoost leader should NOT affect HP
+    const healBoostDefs: HeroDef[] = [
+      {
+        id: 'hero_heart', name: '月華', color: GemColor.HEART, hp: 1000, attack: 70,
+        leaderSkill: { name: '生命祝福', description: '治療效果 +30%', type: 'healBoost', multiplier: 1.3 },
+      },
+    ];
+
+    const heroes = testHeroes.map((h) => ({ ...h }));
+    const bmCheck = new BattleManager(testLevel, heroes, healBoostDefs);
+    // HP should remain unchanged (not multiplied by 1.3)
+    expect(bmCheck.heroes[0].maxHp).toBe(500);
+    expect(bmCheck.heroes[0].hp).toBe(500);
+  });
 });

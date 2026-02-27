@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.8.0] - 2026-02-28
+### Added
+- 隊伍編成 UI：TeamSelectScene 完整場景（5 槽位 + 8 英雄名單 + 隊長徽章 + 確認/返回）
+- 5 位新英雄：雷光(YELLOW)、夜影(PURPLE)、月華(HEART)、焱狂(RED)、冰盾(BLUE)，共 8 位
+- 新增 LeaderSkill 類型：`healBoost`（治療量乘數）、`hpBoost`（開局 HP 乘數）
+- `getHeroDef()` 英雄查詢 helper 函式
+- GameState `selectedPartyIds` 欄位 + getter/setter（隊伍全域共用、持久保存）
+- SaveManager migration：舊存檔自動從 heroIds 取前 5 位填充 selectedPartyIds
+- MainMenuScene [TEAM] 按鈕（START 上方，進入隊伍編成）
+- LevelSelectScene TEAM > 按鈕（header 右側）+ 隊伍預覽文字
+- HeroBattleRenderer 動態間距：1~3 人 spacing=100、4~5 人 spacing=70
+- BootScene 支援 8 位英雄佔位紋理生成
+- BattleManager constructor 處理 hpBoost 隊長技（開局全隊 maxHp/hp 乘數加成）
+- BattleManager resolveMatches 處理 healBoost 隊長技（治療量乘數加成）
+- HeroDatabase 單元測試 6 項（8 筆資料、ID 唯一、getHeroDef 正確/不存在、所有英雄有隊長技）
+- BattleManager 單元測試擴充 5 項（hpBoost、healBoost、5 人隊伍、類型不互影響）
+- Playwright E2E 測試 4 項（MainMenu/LevelSelect 入口、英雄加入/移除持久化、戰鬥使用已選隊伍）
+
+### Changed
+- MAX_PARTY_SIZE 從 3 提升至 5
+- 既有英雄更名：Blaze→赤炎、Aqua→碧浪、Thorn→蒼棘
+- BattleScene 改用 GameState.selectedPartyIds 載入英雄（取代 HERO_DATABASE 全載）
+
+### Fixed
+- TeamSelectScene 場景重入黑屏：每次 create() 清空 slotDisplays/rosterCards 避免引用已銷毀物件
+
 ## [0.7.0] - 2026-02-27
 ### Added
 - 音效/音樂系統：Web Audio API 程式合成（零外部素材檔案）

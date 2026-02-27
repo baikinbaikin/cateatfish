@@ -8,7 +8,8 @@ import { ChainTimer } from '../match3/ChainTimer';
 import { ComboTracker } from '../match3/ComboTracker';
 import { BattleManager, BattleHero, MatchResolveData, AttackResult, EnemyAttackResult } from '../battle/BattleManager';
 import { getLevelDef } from '../data/LevelDatabase';
-import { HERO_DATABASE, HeroDef } from '../data/HeroDatabase';
+import { HERO_DATABASE, HeroDef, getHeroDef } from '../data/HeroDatabase';
+import { GameState } from '../data/GameState';
 import { BoardRenderer } from '../rendering/BoardRenderer';
 import { EnemyRenderer } from '../rendering/EnemyRenderer';
 import { HeroBattleRenderer } from '../rendering/HeroBattleRenderer';
@@ -103,8 +104,13 @@ export class BattleScene extends Phaser.Scene {
       fontFamily: 'monospace',
     }).setOrigin(0.5);
 
-    // Initialize battle
-    const heroDefs: HeroDef[] = HERO_DATABASE;
+    // Initialize battle — use selected party, fallback to first 3
+    const selectedIds = GameState.selectedPartyIds;
+    let heroDefs: HeroDef[] = selectedIds
+      .map((id) => getHeroDef(id))
+      .filter((d): d is HeroDef => d !== undefined);
+    if (heroDefs.length === 0) heroDefs = HERO_DATABASE.slice(0, 3);
+
     const heroes: BattleHero[] = heroDefs.map((def) => ({
       id: def.id,
       name: def.name,

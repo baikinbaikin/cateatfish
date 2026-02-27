@@ -73,7 +73,7 @@ export const ANIM_DROP = 100; // per row
 export const ANIM_FILL = 100; // per row
 
 // === Battle ===
-export const MAX_PARTY_SIZE = 3;
+export const MAX_PARTY_SIZE = 5;
 export const MAX_WAVES = 3;
 export const DIAGONAL_ENEMY_MULTIPLIER = 1.2;
 
@@ -86,4 +86,4 @@ export const DEFAULT_MUSIC_VOLUME = 0.8;
 export const DEFAULT_SFX_VOLUME = 1.0;
 
 // === Version ===
-export const VERSION = '0.7.0';
+export const VERSION = '0.8.0';

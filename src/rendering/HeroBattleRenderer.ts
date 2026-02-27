@@ -21,8 +21,10 @@ export class HeroBattleRenderer {
   createHeroes(heroes: BattleHero[]): void {
     this.clearAll();
 
-    const spacing = 100;
-    const startX = GAME_WIDTH / 2 - (heroes.length - 1) * spacing / 2;
+    const spacing = heroes.length <= 3 ? 100 : 70;
+    const startX = heroes.length === 1
+      ? GAME_WIDTH / 2
+      : GAME_WIDTH / 2 - (heroes.length - 1) * spacing / 2;
 
     heroes.forEach((hero, i) => {
       const x = startX + i * spacing;
