@@ -5,12 +5,18 @@ import { TileData } from '../match3/Tile';
 import { MatchGroup } from '../match3/MatchDetector';
 import { ChainTimer } from '../match3/ChainTimer';
 import { ComboTracker } from '../match3/ComboTracker';
+import { BattleManager, BattleHero, MatchResolveData, AttackResult, EnemyAttackResult } from '../battle/BattleManager';
+import { getLevelDef } from '../data/LevelDatabase';
+import { HERO_DATABASE } from '../data/HeroDatabase';
 import { BoardRenderer } from '../rendering/BoardRenderer';
+import { EnemyRenderer } from '../rendering/EnemyRenderer';
+import { HeroBattleRenderer } from '../rendering/HeroBattleRenderer';
 import { TimerBar } from '../ui/TimerBar';
 import { ComboDisplay } from '../ui/ComboDisplay';
+import { showDamageNumber } from '../ui/DamageNumber';
 import { EventBus } from '../utils/EventBus';
 
-type BattlePhase = 'PLAYER' | 'RESOLVING' | 'ENEMY' | 'RESULT';
+type ScenePhase = 'PLAYER' | 'RESOLVING' | 'ENEMY' | 'RESULT';
 
 export class BattleScene extends Phaser.Scene {
   private levelId: number = 1;
@@ -18,9 +24,13 @@ export class BattleScene extends Phaser.Scene {
   private boardRenderer!: BoardRenderer;
   private chainTimer!: ChainTimer;
   private comboTracker!: ComboTracker;
+  private battleManager!: BattleManager;
+  private enemyRenderer!: EnemyRenderer;
+  private heroRenderer!: HeroBattleRenderer;
   private timerBar!: TimerBar;
   private comboDisplay!: ComboDisplay;
-  private phase: BattlePhase = 'PLAYER';
+  private waveText!: Phaser.GameObjects.Text;
+  private phase: ScenePhase = 'PLAYER';
 
   // Touch/input state
   private selectedTile: TileData | null = null;
@@ -46,22 +56,41 @@ export class BattleScene extends Phaser.Scene {
     this.inputLocked = false;
     this.pendingMatches = [];
 
+    const levelDef = getLevelDef(this.levelId);
+    if (!levelDef) {
+      this.scene.start('LevelSelectScene');
+      return;
+    }
+
     // Title
-    this.add.text(GAME_WIDTH / 2, 30, `BATTLE - Level ${this.levelId}`, {
-      fontSize: '16px',
+    this.add.text(GAME_WIDTH / 2, 15, levelDef.name, {
+      fontSize: '14px',
       color: '#ffffff',
       fontFamily: 'monospace',
     }).setOrigin(0.5);
 
-    // Placeholder enemy area
-    this.add.rectangle(GAME_WIDTH / 2, 150, 200, 100, 0x442222)
-      .setStrokeStyle(1, 0x884444);
-    this.add.text(GAME_WIDTH / 2, 150, 'Enemy Area\n(Phase 4)', {
-      fontSize: '14px',
-      color: '#886666',
+    // Wave indicator
+    this.waveText = this.add.text(GAME_WIDTH / 2, 32, '', {
+      fontSize: '10px',
+      color: '#aaaaaa',
       fontFamily: 'monospace',
-      align: 'center',
     }).setOrigin(0.5);
+
+    // Initialize battle
+    const heroes: BattleHero[] = HERO_DATABASE.map((def) => ({
+      id: def.id,
+      name: def.name,
+      color: def.color,
+      hp: def.hp,
+      maxHp: def.hp,
+      attack: def.attack,
+    }));
+
+    this.battleManager = new BattleManager(levelDef, heroes);
+
+    // Renderers
+    this.enemyRenderer = new EnemyRenderer(this);
+    this.heroRenderer = new HeroBattleRenderer(this);
 
     // Board background
     this.add.rectangle(
@@ -72,7 +101,7 @@ export class BattleScene extends Phaser.Scene {
       0x111122,
     ).setStrokeStyle(1, 0x333355);
 
-    // Initialize board
+    // Board
     this.board = new Board();
     this.board.init();
     this.boardRenderer = new BoardRenderer(this, this.board);
@@ -86,10 +115,18 @@ export class BattleScene extends Phaser.Scene {
     this.timerBar = new TimerBar(this);
     this.comboDisplay = new ComboDisplay(this);
 
+    // Setup events
+    this.setupBattleEvents();
+
     // Touch input
     this.setupInput();
 
-    // Exit button (temporary)
+    // Start battle
+    this.battleManager.start();
+    this.heroRenderer.createHeroes(this.battleManager.heroes);
+    this.updateWaveText();
+
+    // Exit button
     const backBtn = this.add.text(20, 10, '< EXIT', {
       fontSize: '12px',
       color: '#aaaaaa',
@@ -98,7 +135,7 @@ export class BattleScene extends Phaser.Scene {
 
     backBtn.on('pointerdown', () => {
       this.cleanUp();
-      this.scene.start('BattleResultScene', { victory: true, levelId: this.levelId });
+      this.scene.start('LevelSelectScene');
     });
   }
 
@@ -115,8 +152,20 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
+  private setupBattleEvents(): void {
+    EventBus.on('waveStart', () => {
+      this.enemyRenderer.createEnemies(this.battleManager.enemies);
+      this.updateWaveText();
+    });
+  }
+
+  private updateWaveText(): void {
+    this.waveText.setText(
+      `Wave ${this.battleManager.currentWave + 1}/${this.battleManager.totalWaves}`,
+    );
+  }
+
   private setupInput(): void {
-    // Interactive zone over the board
     const zone = this.add.zone(
       BOARD_OFFSET_X,
       BOARD_OFFSET_Y,
@@ -136,10 +185,8 @@ export class BattleScene extends Phaser.Scene {
       this.swipeStart = { x: pointer.x, y: pointer.y };
 
       if (this.selectedTile) {
-        // Second click — try to swap
         this.trySwap(this.selectedTile, tile);
       } else {
-        // First click — select
         this.selectTile(tile);
       }
     });
@@ -151,7 +198,6 @@ export class BattleScene extends Phaser.Scene {
       const dy = pointer.y - this.swipeStart.y;
       const distance = Math.sqrt(dx * dx + dy * dy);
 
-      // Swipe detection (minimum distance of half a tile)
       if (distance > TILE_SIZE / 2 && this.selectedTile) {
         const absDx = Math.abs(dx);
         const absDy = Math.abs(dy);
@@ -200,47 +246,38 @@ export class BattleScene extends Phaser.Scene {
     if (tileA === tileB) return;
     if (tileA.matched || tileB.matched) return;
 
-    // Check adjacency
     const dr = Math.abs(tileA.row - tileB.row);
     const dc = Math.abs(tileA.col - tileB.col);
     if (!((dr === 1 && dc === 0) || (dr === 0 && dc === 1))) {
-      // Not adjacent — just select the new tile
       this.selectTile(tileB);
       return;
     }
 
     this.inputLocked = true;
 
-    // Perform swap in logic
     const swapped = this.board.swap(tileA, tileB);
     if (!swapped) {
       this.inputLocked = false;
       return;
     }
 
-    // Animate swap
     await this.boardRenderer.animateSwap(tileA, tileB);
 
-    // Detect matches
     const matches = this.board.findMatches();
 
     if (matches.length === 0) {
-      // No match — swap back
       this.board.swap(tileA, tileB);
       await this.boardRenderer.animateSwap(tileA, tileB);
       this.inputLocked = false;
       return;
     }
 
-    // Valid swap! Mark matches and accumulate
     this.board.markMatches(matches);
     this.pendingMatches.push(...matches);
     this.comboTracker.increment();
 
-    // Highlight matched gems (visual feedback)
     await this.boardRenderer.animateMatches(matches);
 
-    // Start chain timer on first match
     if (this.chainTimer.state === 'idle') {
       this.chainTimer.start();
     }
@@ -253,16 +290,15 @@ export class BattleScene extends Phaser.Scene {
     this.phase = 'RESOLVING';
     this.inputLocked = true;
     this.timerBar.hide();
+    this.clearSelection();
 
-    // Resolve all pending matches
     const allMatches = [...this.pendingMatches];
     this.pendingMatches = [];
 
-    // Destroy matched gems + gravity + fill + chain
+    // Resolve chain
     const chainSteps = this.board.resolveChain();
     await this.boardRenderer.animateFullResolve(allMatches, chainSteps);
 
-    // Count chain combos
     for (const step of chainSteps) {
       if (step.matches.length > 0) {
         this.comboTracker.increment();
@@ -270,13 +306,42 @@ export class BattleScene extends Phaser.Scene {
       }
     }
 
-    // Emit match results for battle system
-    EventBus.emit('matchResolved', {
+    // Hero attacks
+    const resolveData: MatchResolveData = {
       matches: allMatches,
       chainSteps,
       comboMultiplier: this.comboTracker.multiplier,
       comboCount: this.comboTracker.count,
-    });
+    };
+
+    const attackResults = this.battleManager.resolveMatches(resolveData);
+    await this.animateHeroAttacks(attackResults);
+
+    // Check wave status
+    const waveStatus = this.battleManager.checkWaveStatus();
+    if (waveStatus === 'win') {
+      this.phase = 'RESULT';
+      await this.delay(500);
+      this.cleanUp();
+      this.scene.start('BattleResultScene', { victory: true, levelId: this.levelId });
+      return;
+    }
+
+    // Enemy turn
+    this.phase = 'ENEMY';
+    const enemyResults = this.battleManager.processEnemyTurn();
+    this.enemyRenderer.updateAll(this.battleManager.enemies);
+    await this.animateEnemyAttacks(enemyResults);
+
+    // Check party status
+    const partyStatus = this.battleManager.checkPartyStatus();
+    if (partyStatus === 'lose') {
+      this.phase = 'RESULT';
+      await this.delay(500);
+      this.cleanUp();
+      this.scene.start('BattleResultScene', { victory: false, levelId: this.levelId });
+      return;
+    }
 
     // Check for deadlock
     if (!this.board.hasValidMoves()) {
@@ -284,16 +349,64 @@ export class BattleScene extends Phaser.Scene {
       this.boardRenderer.createSprites();
     }
 
-    // Reset for next turn
+    // Next player turn
     this.chainTimer.reset();
     this.comboTracker.reset();
     this.phase = 'PLAYER';
     this.inputLocked = false;
   }
 
+  private async animateHeroAttacks(results: AttackResult[]): Promise<void> {
+    for (const result of results) {
+      await this.heroRenderer.animateAttack(result.heroId);
+      await this.enemyRenderer.animateHit(result.targetId);
+
+      const enemyPos = this.enemyRenderer.getEnemyPosition(result.targetId);
+      if (enemyPos) {
+        let color = '#ffffff';
+        if (result.isAdvantage) color = '#ff6600';
+        if (result.isDisadvantage) color = '#6699ff';
+
+        showDamageNumber(this, enemyPos.x, enemyPos.y, result.damage, {
+          color,
+          isAdvantage: result.isAdvantage,
+        });
+      }
+
+      if (result.targetKilled) {
+        await this.enemyRenderer.animateDeath(result.targetId);
+      }
+
+      this.enemyRenderer.updateAll(this.battleManager.enemies);
+      await this.delay(200);
+    }
+  }
+
+  private async animateEnemyAttacks(results: EnemyAttackResult[]): Promise<void> {
+    for (const result of results) {
+      await this.heroRenderer.animateHit(result.targetId);
+
+      // Show damage on hero (we don't track hero positions precisely, use generic)
+      showDamageNumber(this, GAME_WIDTH / 2, 250, result.damage, {
+        color: '#ff4444',
+      });
+
+      this.heroRenderer.updateAll(this.battleManager.heroes);
+      await this.delay(300);
+    }
+  }
+
+  private delay(ms: number): Promise<void> {
+    return new Promise((resolve) => {
+      this.time.delayedCall(ms, resolve);
+    });
+  }
+
   private cleanUp(): void {
     EventBus.removeAll();
     this.boardRenderer?.destroy();
+    this.enemyRenderer?.destroy();
+    this.heroRenderer?.destroy();
     this.timerBar?.destroy();
     this.comboDisplay?.destroy();
   }

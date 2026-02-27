@@ -1,0 +1,261 @@
+import { GemColor } from '../constants';
+import { MatchGroup } from '../match3/MatchDetector';
+import { ChainStep } from '../match3/Board';
+import { calculateDamage } from './DamageCalculator';
+import { decrementCountdowns, getAttackingEnemies, resetCountdown } from './EnemyAI';
+import { WaveManager, LevelDef, EnemyDef } from './WaveManager';
+import { EventBus } from '../utils/EventBus';
+
+export interface BattleHero {
+  id: string;
+  name: string;
+  color: GemColor;
+  hp: number;
+  maxHp: number;
+  attack: number;
+}
+
+export interface BattleEnemy {
+  id: string;
+  name: string;
+  color: GemColor;
+  hp: number;
+  maxHp: number;
+  attack: number;
+  countdown: number;
+  maxCountdown: number;
+  isBoss: boolean;
+}
+
+export type BattleState = 'INIT' | 'PLAYER' | 'RESOLVE' | 'ATTACK' | 'ENEMY' | 'CHECK' | 'WIN' | 'LOSE';
+
+export interface MatchResolveData {
+  matches: MatchGroup[];
+  chainSteps: ChainStep[];
+  comboMultiplier: number;
+  comboCount: number;
+}
+
+export interface AttackResult {
+  heroId: string;
+  targetId: string;
+  damage: number;
+  isCrit: boolean;
+  isAdvantage: boolean;
+  isDisadvantage: boolean;
+  targetKilled: boolean;
+}
+
+export interface EnemyAttackResult {
+  enemyId: string;
+  targetId: string;
+  damage: number;
+  targetKilled: boolean;
+}
+
+export class BattleManager {
+  private _state: BattleState = 'INIT';
+  private _heroes: BattleHero[] = [];
+  private _enemies: BattleEnemy[] = [];
+  private waveManager: WaveManager;
+
+  constructor(level: LevelDef, heroes: BattleHero[]) {
+    this._heroes = heroes;
+    this.waveManager = new WaveManager(level);
+  }
+
+  get state(): BattleState {
+    return this._state;
+  }
+
+  get heroes(): BattleHero[] {
+    return this._heroes;
+  }
+
+  get enemies(): BattleEnemy[] {
+    return this._enemies;
+  }
+
+  get aliveHeroes(): BattleHero[] {
+    return this._heroes.filter((h) => h.hp > 0);
+  }
+
+  get aliveEnemies(): BattleEnemy[] {
+    return this._enemies.filter((e) => e.hp > 0);
+  }
+
+  get currentWave(): number {
+    return this.waveManager.currentWaveIndex;
+  }
+
+  get totalWaves(): number {
+    return this.waveManager.totalWaves;
+  }
+
+  /** Initialize first wave. */
+  start(): void {
+    this._state = 'INIT';
+    this.spawnCurrentWave();
+    this._state = 'PLAYER';
+    EventBus.emit('battleStateChange', this._state);
+  }
+
+  private spawnCurrentWave(): void {
+    const wave = this.waveManager.getCurrentWave();
+    if (!wave) return;
+
+    this._enemies = wave.enemies.map((def: EnemyDef) => ({
+      id: `${def.id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      name: def.name,
+      color: def.color,
+      hp: def.hp,
+      maxHp: def.hp,
+      attack: def.attack,
+      countdown: def.countdown,
+      maxCountdown: def.countdown,
+      isBoss: def.isBoss ?? false,
+    }));
+
+    EventBus.emit('waveStart', {
+      wave: this.waveManager.currentWaveIndex,
+      total: this.waveManager.totalWaves,
+      enemies: this._enemies,
+    });
+  }
+
+  /** Process match results → hero attacks. */
+  resolveMatches(data: MatchResolveData): AttackResult[] {
+    this._state = 'RESOLVE';
+    EventBus.emit('battleStateChange', this._state);
+
+    // Group matches by color
+    const colorCounts = new Map<GemColor, number>();
+    for (const match of data.matches) {
+      const prev = colorCounts.get(match.color) ?? 0;
+      colorCounts.set(match.color, prev + match.tiles.length);
+    }
+    // Also count chain matches
+    for (const step of data.chainSteps) {
+      for (const match of step.matches) {
+        const prev = colorCounts.get(match.color) ?? 0;
+        colorCounts.set(match.color, prev + match.tiles.length);
+      }
+    }
+
+    // Heroes attack based on their color
+    const results: AttackResult[] = [];
+    this._state = 'ATTACK';
+    EventBus.emit('battleStateChange', this._state);
+
+    for (const hero of this.aliveHeroes) {
+      const gemCount = colorCounts.get(hero.color) ?? 0;
+      if (gemCount < 3) continue;
+
+      // Find target (first alive enemy)
+      const target = this.aliveEnemies[0];
+      if (!target) break;
+
+      const dmgResult = calculateDamage({
+        heroAttack: hero.attack,
+        gemCount,
+        comboMultiplier: data.comboMultiplier,
+        critMultiplier: 1.0, // M1: no crit
+        attackColor: hero.color,
+        defenseColor: target.color,
+        leaderBonus: 1.0, // M1: no leader skill
+      });
+
+      target.hp = Math.max(0, target.hp - dmgResult.finalDamage);
+
+      const result: AttackResult = {
+        heroId: hero.id,
+        targetId: target.id,
+        damage: dmgResult.finalDamage,
+        isCrit: dmgResult.isCrit,
+        isAdvantage: dmgResult.isAdvantage,
+        isDisadvantage: dmgResult.isDisadvantage,
+        targetKilled: target.hp <= 0,
+      };
+
+      results.push(result);
+      EventBus.emit('heroAttack', result);
+    }
+
+    // Handle heart gems (healing)
+    const heartGems = colorCounts.get(GemColor.HEART) ?? 0;
+    if (heartGems >= 3) {
+      const healAmount = heartGems * 50; // Simple M1 healing formula
+      for (const hero of this.aliveHeroes) {
+        hero.hp = Math.min(hero.maxHp, hero.hp + healAmount);
+      }
+      EventBus.emit('partyHeal', { amount: healAmount, gemCount: heartGems });
+    }
+
+    return results;
+  }
+
+  /** Check if wave/battle is won. Returns true if battle continues. */
+  checkWaveStatus(): 'continue' | 'nextWave' | 'win' {
+    this._state = 'CHECK';
+
+    if (this.aliveEnemies.length > 0) return 'continue';
+
+    // All enemies dead
+    if (this.waveManager.isLastWave) {
+      this._state = 'WIN';
+      EventBus.emit('battleStateChange', 'WIN');
+      return 'win';
+    }
+
+    // Advance to next wave
+    this.waveManager.advanceWave();
+    this.spawnCurrentWave();
+    return 'nextWave';
+  }
+
+  /** Enemy turn: decrement countdowns + attack. */
+  processEnemyTurn(): EnemyAttackResult[] {
+    this._state = 'ENEMY';
+    EventBus.emit('battleStateChange', this._state);
+
+    decrementCountdowns(this._enemies);
+
+    const attackers = getAttackingEnemies(this._enemies);
+    const results: EnemyAttackResult[] = [];
+
+    for (const enemy of attackers) {
+      // Target random alive hero
+      const alive = this.aliveHeroes;
+      if (alive.length === 0) break;
+
+      const target = alive[Math.floor(Math.random() * alive.length)];
+      target.hp = Math.max(0, target.hp - enemy.attack);
+
+      const result: EnemyAttackResult = {
+        enemyId: enemy.id,
+        targetId: target.id,
+        damage: enemy.attack,
+        targetKilled: target.hp <= 0,
+      };
+
+      results.push(result);
+      EventBus.emit('enemyAttack', result);
+      resetCountdown(enemy);
+    }
+
+    return results;
+  }
+
+  /** Check if party is wiped. */
+  checkPartyStatus(): 'continue' | 'lose' {
+    if (this.aliveHeroes.length === 0) {
+      this._state = 'LOSE';
+      EventBus.emit('battleStateChange', 'LOSE');
+      return 'lose';
+    }
+
+    this._state = 'PLAYER';
+    EventBus.emit('battleStateChange', 'PLAYER');
+    return 'continue';
+  }
+}
