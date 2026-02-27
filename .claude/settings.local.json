@@ -12,7 +12,8 @@
       "WebFetch(domain:www.belenalbeza.com)",
       "WebFetch(domain:emanueleferonato.com)",
       "Bash(npm install:*)",
-      "Bash(npx tsc:*)"
+      "Bash(npx tsc:*)",
+      "Bash(npx vitest:*)"
     ]
   }
 }
