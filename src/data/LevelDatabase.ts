@@ -27,10 +27,11 @@ export const LEVEL_DATABASE: LevelDef[] = [
       { enemies: [e('golem_yellow')] },
     ],
   },
-  // Level 3: Hard - Dragon boss
+  // Level 3: Hard - Dragon boss (diagonal mode)
   {
     id: 3,
     name: 'Dragon Peak',
+    diagonalMode: true,
     waves: [
       { enemies: [e('wolf_red'), e('wolf_red')] },
       { enemies: [e('wolf_purple'), e('slime_blue'), e('wolf_red')] },

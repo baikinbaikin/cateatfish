@@ -75,6 +75,7 @@ export const ANIM_FILL = 100; // per row
 // === Battle ===
 export const MAX_PARTY_SIZE = 3;
 export const MAX_WAVES = 3;
+export const DIAGONAL_ENEMY_MULTIPLIER = 1.2;
 
 // === Version ===
 export const VERSION = '0.6.0';

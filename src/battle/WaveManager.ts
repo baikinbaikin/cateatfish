@@ -18,6 +18,7 @@ export interface LevelDef {
   id: number;
   name: string;
   waves: WaveDef[];
+  diagonalMode?: boolean;
 }
 
 export class WaveManager {

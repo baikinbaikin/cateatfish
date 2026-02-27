@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { GAME_WIDTH, BOARD_OFFSET_X, BOARD_OFFSET_Y, TILE_SIZE, BOARD_COLS, BOARD_ROWS } from '../constants';
 import { Board } from '../match3/Board';
 import { TileData } from '../match3/Tile';
+import { isAdjacent } from '../match3/SwapValidator';
 import { MatchGroup, MatchType } from '../match3/MatchDetector';
 import { ChainTimer } from '../match3/ChainTimer';
 import { ComboTracker } from '../match3/ComboTracker';
@@ -32,6 +33,9 @@ export class BattleScene extends Phaser.Scene {
   private waveText!: Phaser.GameObjects.Text;
   private phase: ScenePhase = 'PLAYER';
 
+  // Mode flags
+  private diagonalMode: boolean = false;
+
   // Touch/input state
   private selectedTile: TileData | null = null;
   private selectedHighlight: Phaser.GameObjects.Rectangle | null = null;
@@ -55,12 +59,15 @@ export class BattleScene extends Phaser.Scene {
     this.swipeStart = null;
     this.inputLocked = false;
     this.pendingMatches = [];
+    this.diagonalMode = false;
 
     const levelDef = getLevelDef(this.levelId);
     if (!levelDef) {
       this.scene.start('LevelSelectScene');
       return;
     }
+
+    this.diagonalMode = levelDef.diagonalMode ?? false;
 
     // Title
     this.add.text(GAME_WIDTH / 2, 15, levelDef.name, {
@@ -199,16 +206,33 @@ export class BattleScene extends Phaser.Scene {
       const distance = Math.sqrt(dx * dx + dy * dy);
 
       if (distance > TILE_SIZE / 2 && this.selectedTile) {
-        const absDx = Math.abs(dx);
-        const absDy = Math.abs(dy);
-
         let targetRow = this.selectedTile.row;
         let targetCol = this.selectedTile.col;
 
-        if (absDx > absDy) {
-          targetCol += dx > 0 ? 1 : -1;
+        if (this.diagonalMode) {
+          // 8-direction: divide angle into 8 sectors of 45°
+          const angle = Math.atan2(dy, dx); // -PI to PI
+          const sector = Math.round(angle / (Math.PI / 4));
+          // sector: -4=left, -3=up-left, -2=up, -1=up-right, 0=right, 1=down-right, 2=down, 3=down-left, 4=left
+          switch (sector) {
+            case 0:  targetCol += 1; break;                     // right
+            case 1:  targetRow += 1; targetCol += 1; break;     // down-right
+            case 2:  targetRow += 1; break;                     // down
+            case 3:  targetRow += 1; targetCol -= 1; break;     // down-left
+            case 4: case -4: targetCol -= 1; break;             // left
+            case -3: targetRow -= 1; targetCol -= 1; break;     // up-left
+            case -2: targetRow -= 1; break;                     // up
+            case -1: targetRow -= 1; targetCol += 1; break;     // up-right
+          }
         } else {
-          targetRow += dy > 0 ? 1 : -1;
+          // 4-direction: original logic
+          const absDx = Math.abs(dx);
+          const absDy = Math.abs(dy);
+          if (absDx > absDy) {
+            targetCol += dx > 0 ? 1 : -1;
+          } else {
+            targetRow += dy > 0 ? 1 : -1;
+          }
         }
 
         const targetTile = this.board.getTile(targetRow, targetCol);
@@ -246,16 +270,14 @@ export class BattleScene extends Phaser.Scene {
     if (tileA === tileB) return;
     if (tileA.matched || tileB.matched) return;
 
-    const dr = Math.abs(tileA.row - tileB.row);
-    const dc = Math.abs(tileA.col - tileB.col);
-    if (!((dr === 1 && dc === 0) || (dr === 0 && dc === 1))) {
+    if (!isAdjacent(tileA, tileB, this.diagonalMode)) {
       this.selectTile(tileB);
       return;
     }
 
     this.inputLocked = true;
 
-    const swapped = this.board.swap(tileA, tileB);
+    const swapped = this.board.swap(tileA, tileB, this.diagonalMode);
     if (!swapped) {
       this.inputLocked = false;
       return;
@@ -275,7 +297,7 @@ export class BattleScene extends Phaser.Scene {
 
     if (relevantGroups.length === 0) {
       // No new match, no extension → swap back
-      this.board.swap(tileA, tileB);
+      this.board.swap(tileA, tileB, this.diagonalMode);
       await this.boardRenderer.animateSwap(tileA, tileB);
       this.inputLocked = false;
       return;
@@ -376,7 +398,7 @@ export class BattleScene extends Phaser.Scene {
     }
 
     // Check for deadlock
-    if (!this.board.hasValidMoves()) {
+    if (!this.board.hasValidMoves(this.diagonalMode)) {
       this.board.shuffle();
       this.boardRenderer.createSprites();
     }

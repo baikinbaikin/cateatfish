@@ -21,7 +21,7 @@ describe('SwapValidator', () => {
       expect(isAdjacent(a, b)).toBe(true);
     });
 
-    it('should return false for diagonal neighbors', () => {
+    it('should return false for diagonal neighbors (default)', () => {
       const a = createTile(GemColor.RED, 3, 3);
       const b = createTile(GemColor.BLUE, 4, 4);
       expect(isAdjacent(a, b)).toBe(false);
@@ -31,6 +31,26 @@ describe('SwapValidator', () => {
       const a = createTile(GemColor.RED, 0, 0);
       const b = createTile(GemColor.BLUE, 5, 5);
       expect(isAdjacent(a, b)).toBe(false);
+    });
+
+    it('should return true for diagonal neighbors when diagonal=true', () => {
+      const a = createTile(GemColor.RED, 3, 3);
+      const b = createTile(GemColor.BLUE, 4, 4);
+      expect(isAdjacent(a, b, true)).toBe(true);
+    });
+
+    it('should return true for all 4 diagonal directions when diagonal=true', () => {
+      const center = createTile(GemColor.RED, 3, 3);
+      expect(isAdjacent(center, createTile(GemColor.BLUE, 2, 2), true)).toBe(true); // up-left
+      expect(isAdjacent(center, createTile(GemColor.BLUE, 2, 4), true)).toBe(true); // up-right
+      expect(isAdjacent(center, createTile(GemColor.BLUE, 4, 2), true)).toBe(true); // down-left
+      expect(isAdjacent(center, createTile(GemColor.BLUE, 4, 4), true)).toBe(true); // down-right
+    });
+
+    it('should return false for distant tiles even when diagonal=true', () => {
+      const a = createTile(GemColor.RED, 0, 0);
+      const b = createTile(GemColor.BLUE, 2, 2);
+      expect(isAdjacent(a, b, true)).toBe(false);
     });
   });
 

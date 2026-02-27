@@ -76,8 +76,8 @@ export class Board {
   }
 
   /** Swap two tiles. Returns whether they were adjacent (actual swap performed). */
-  swap(a: TileData, b: TileData): boolean {
-    if (!canSwap(this.grid, a, b)) return false;
+  swap(a: TileData, b: TileData, diagonal = false): boolean {
+    if (!canSwap(this.grid, a, b, diagonal)) return false;
 
     // Swap in grid
     this.grid[a.row][a.col] = b;
@@ -135,7 +135,7 @@ export class Board {
   }
 
   /** Check if any valid move exists. */
-  hasValidMoves(): boolean {
+  hasValidMoves(diagonal = false): boolean {
     for (let r = 0; r < BOARD_ROWS; r++) {
       for (let c = 0; c < BOARD_COLS; c++) {
         const tile = this.grid[r][c];
@@ -153,6 +153,22 @@ export class Board {
           const down = this.grid[r + 1][c];
           if (down && !down.matched) {
             if (this.wouldMatch(tile, down)) return true;
+          }
+        }
+        if (diagonal) {
+          // Try swap down-right
+          if (r + 1 < BOARD_ROWS && c + 1 < BOARD_COLS) {
+            const dr = this.grid[r + 1][c + 1];
+            if (dr && !dr.matched) {
+              if (this.wouldMatch(tile, dr)) return true;
+            }
+          }
+          // Try swap down-left
+          if (r + 1 < BOARD_ROWS && c - 1 >= 0) {
+            const dl = this.grid[r + 1][c - 1];
+            if (dl && !dl.matched) {
+              if (this.wouldMatch(tile, dl)) return true;
+            }
           }
         }
       }

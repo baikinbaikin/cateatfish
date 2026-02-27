@@ -1,4 +1,4 @@
-import { GemColor } from '../constants';
+import { GemColor, DIAGONAL_ENEMY_MULTIPLIER } from '../constants';
 import { MatchGroup } from '../match3/MatchDetector';
 import { ChainStep } from '../match3/Board';
 import { calculateDamage } from './DamageCalculator';
@@ -58,10 +58,12 @@ export class BattleManager {
   private _heroes: BattleHero[] = [];
   private _enemies: BattleEnemy[] = [];
   private waveManager: WaveManager;
+  private diagonalMode: boolean;
 
   constructor(level: LevelDef, heroes: BattleHero[]) {
     this._heroes = heroes;
     this.waveManager = new WaveManager(level);
+    this.diagonalMode = level.diagonalMode ?? false;
   }
 
   get state(): BattleState {
@@ -104,17 +106,22 @@ export class BattleManager {
     const wave = this.waveManager.getCurrentWave();
     if (!wave) return;
 
-    this._enemies = wave.enemies.map((def: EnemyDef) => ({
-      id: `${def.id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      name: def.name,
-      color: def.color,
-      hp: def.hp,
-      maxHp: def.hp,
-      attack: def.attack,
-      countdown: def.countdown,
-      maxCountdown: def.countdown,
-      isBoss: def.isBoss ?? false,
-    }));
+    const mult = this.diagonalMode ? DIAGONAL_ENEMY_MULTIPLIER : 1;
+    this._enemies = wave.enemies.map((def: EnemyDef) => {
+      const hp = Math.round(def.hp * mult);
+      const attack = Math.round(def.attack * mult);
+      return {
+        id: `${def.id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        name: def.name,
+        color: def.color,
+        hp,
+        maxHp: hp,
+        attack,
+        countdown: def.countdown,
+        maxCountdown: def.countdown,
+        isBoss: def.isBoss ?? false,
+      };
+    });
 
     EventBus.emit('waveStart', {
       wave: this.waveManager.currentWaveIndex,
