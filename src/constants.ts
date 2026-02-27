@@ -82,4 +82,4 @@ export const CRIT_RATE_BASE = 0.05;
 export const CRIT_MULTIPLIER_DEFAULT = 1.5;
 
 // === Version ===
-export const VERSION = '0.6.3';
+export const VERSION = '0.6.4';

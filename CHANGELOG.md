@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.4] - 2026-02-27
+### Added
+- 暫停功能：手動暫停按鈕（⏸）+ 自動暫停（App 進入背景時）
+- PauseOverlay 暫停覆蓋層 UI（半透明遮罩 + PAUSED 標題 + RESUME/EXIT 按鈕）
+- ChainTimer pause/resume 方法，暫停期間計時器凍結
+- visibilitychange + blur 事件監聽，自動觸發暫停
+- pendingPause 延遲暫停機制（RESOLVING/ENEMY 階段結束後才進入暫停）
+- ChainTimer 單元測試 8 項（pause/resume 狀態轉換、計時凍結、邊界情況）
+- Playwright E2E 測試 6 項（暫停按鈕、恢復、退出、計時器凍結、自動暫停、延遲暫停）
+
+### Changed
+- BattleScene 左上角按鈕從 `< EXIT` 改為 `⏸` 暫停按鈕（退出功能移至暫停選單）
+
 ## [0.6.3] - 2026-02-27
 ### Added
 - Heart 寶石治療視覺回饋：消除 3+ 顆 HEART 寶石後顯示綠色 `+N` 治療數字

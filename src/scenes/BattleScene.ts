@@ -15,6 +15,7 @@ import { HeroBattleRenderer } from '../rendering/HeroBattleRenderer';
 import { TimerBar } from '../ui/TimerBar';
 import { ComboDisplay } from '../ui/ComboDisplay';
 import { showDamageNumber } from '../ui/DamageNumber';
+import { PauseOverlay } from '../ui/PauseOverlay';
 import { EventBus } from '../utils/EventBus';
 
 type ScenePhase = 'PLAYER' | 'RESOLVING' | 'ENEMY' | 'RESULT';
@@ -42,6 +43,14 @@ export class BattleScene extends Phaser.Scene {
   private swipeStart: { x: number; y: number } | null = null;
   private inputLocked: boolean = false;
 
+  // Pause state (orthogonal to ScenePhase)
+  isPaused: boolean = false;
+  private pendingPause: boolean = false;
+  private pauseOverlay!: PauseOverlay;
+  private pauseBtn!: Phaser.GameObjects.Text;
+  private visibilityHandler!: () => void;
+  private blurHandler!: () => void;
+
   // Accumulated matches during chain timer
   private pendingMatches: MatchGroup[] = [];
 
@@ -60,6 +69,8 @@ export class BattleScene extends Phaser.Scene {
     this.inputLocked = false;
     this.pendingMatches = [];
     this.diagonalMode = false;
+    this.isPaused = false;
+    this.pendingPause = false;
 
     const levelDef = getLevelDef(this.levelId);
     if (!levelDef) {
@@ -157,20 +168,39 @@ export class BattleScene extends Phaser.Scene {
       });
     }
 
-    // Exit button
-    const backBtn = this.add.text(20, 10, '< EXIT', {
-      fontSize: '12px',
+    // Pause button (replaces old EXIT button)
+    this.pauseBtn = this.add.text(20, 10, '⏸', {
+      fontSize: '16px',
       color: '#aaaaaa',
       fontFamily: 'monospace',
     }).setInteractive({ useHandCursor: true });
 
-    backBtn.on('pointerdown', () => {
-      this.cleanUp();
-      this.scene.start('LevelSelectScene');
+    this.pauseBtn.on('pointerdown', () => {
+      this.requestPause();
     });
+
+    // Pause overlay
+    this.pauseOverlay = new PauseOverlay(this, {
+      onResume: () => this.resumeGame(),
+      onExit: () => {
+        this.cleanUp();
+        this.scene.start('LevelSelectScene');
+      },
+    });
+
+    // Auto-pause on background / blur
+    this.visibilityHandler = () => {
+      if (document.hidden) this.requestPause();
+    };
+    this.blurHandler = () => {
+      this.requestPause();
+    };
+    document.addEventListener('visibilitychange', this.visibilityHandler);
+    this.game.events.on('blur', this.blurHandler);
   }
 
   update(_time: number, delta: number): void {
+    if (this.isPaused) return;
     if (this.phase !== 'PLAYER') return;
 
     if (this.chainTimer.state === 'running') {
@@ -364,6 +394,36 @@ export class BattleScene extends Phaser.Scene {
     this.inputLocked = false;
   }
 
+  private requestPause(): void {
+    if (this.isPaused) return;
+    if (this.phase === 'RESULT') return;
+
+    if (this.phase === 'RESOLVING' || this.phase === 'ENEMY') {
+      this.pendingPause = true;
+      return;
+    }
+
+    this.enterPause();
+  }
+
+  private enterPause(): void {
+    this.isPaused = true;
+    this.pendingPause = false;
+    this.inputLocked = true;
+    this.chainTimer.pause();
+    this.pauseOverlay.show();
+  }
+
+  private resumeGame(): void {
+    this.isPaused = false;
+    this.pauseOverlay.hide();
+    this.chainTimer.resume();
+
+    if (this.phase === 'PLAYER') {
+      this.inputLocked = false;
+    }
+  }
+
   private async onChainTimerExpired(): Promise<void> {
     this.phase = 'RESOLVING';
     this.inputLocked = true;
@@ -436,6 +496,12 @@ export class BattleScene extends Phaser.Scene {
     this.chainTimer.reset();
     this.comboTracker.reset();
     this.phase = 'PLAYER';
+
+    if (this.pendingPause) {
+      this.enterPause();
+      return;
+    }
+
     this.inputLocked = false;
   }
 
@@ -565,11 +631,14 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private cleanUp(): void {
+    document.removeEventListener('visibilitychange', this.visibilityHandler);
+    this.game.events.off('blur', this.blurHandler);
     EventBus.removeAll();
     this.boardRenderer?.destroy();
     this.enemyRenderer?.destroy();
     this.heroRenderer?.destroy();
     this.timerBar?.destroy();
     this.comboDisplay?.destroy();
+    this.pauseOverlay?.destroy();
   }
 }

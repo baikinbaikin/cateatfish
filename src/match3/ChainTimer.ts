@@ -1,6 +1,6 @@
 import { CHAIN_TIMER_DURATION } from '../constants';
 
-export type ChainTimerState = 'idle' | 'running' | 'expired';
+export type ChainTimerState = 'idle' | 'running' | 'paused' | 'expired';
 
 export class ChainTimer {
   private _state: ChainTimerState = 'idle';
@@ -44,6 +44,18 @@ export class ChainTimer {
     if (this._elapsed >= this._duration) {
       this._elapsed = this._duration;
       this._state = 'expired';
+    }
+  }
+
+  pause(): void {
+    if (this._state === 'running') {
+      this._state = 'paused';
+    }
+  }
+
+  resume(): void {
+    if (this._state === 'paused') {
+      this._state = 'running';
     }
   }
 
