@@ -1,12 +1,18 @@
 # Changelog
 
 ## [0.6.1] - 2026-02-27
+### Added
+- 對角線模式（Diagonal Mode）：部分關卡支援 8 方向交換寶石
+- SwapValidator / Board 支援 `diagonal` 參數，允許斜向鄰接與交換
+- BattleScene 8 方向滑動偵測（atan2 角度切分 8 扇區）
+- 對角線模式啟用時敵人 HP/ATK ×1.2 維持平衡
+- Level 3 (Dragon Peak) 設為 diagonalMode
+- 對角線鄰接單元測試 3 項
+- TODO_Features.md 功能待辦清單（規格書 vs 實作比對）
+
 ### Fixed
 - 連鎖計時器期間 L/T 形跨 matched/unmatched 邊界的配對偵測
 - MatchDetector 新增 `includeMatched` 選項，正確偵測擴展配對
-
-### Added
-- TODO_Features.md 功能待辦清單（規格書 vs 實作比對）
 
 ## [0.6.0] - 2026-02-27
 ### Added
