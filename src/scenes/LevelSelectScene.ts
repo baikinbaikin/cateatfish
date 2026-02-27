@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH } from '../constants';
+import { GAME_WIDTH, GAME_HEIGHT } from '../constants';
+import { LEVEL_DATABASE } from '../data/LevelDatabase';
+import { GameState } from '../data/GameState';
 
 export class LevelSelectScene extends Phaser.Scene {
   constructor() {
@@ -7,48 +9,101 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.add.text(GAME_WIDTH / 2, 60, 'SELECT LEVEL', {
+    this.cameras.main.fadeIn(300, 0, 0, 0);
+
+    this.add.text(GAME_WIDTH / 2, 50, 'SELECT LEVEL', {
       fontSize: '20px',
       color: '#ffffff',
       fontFamily: 'monospace',
+      fontStyle: 'bold',
     }).setOrigin(0.5);
 
+    // Gold display
+    this.add.text(GAME_WIDTH - 20, 20, `Gold: ${GameState.gold}`, {
+      fontSize: '11px',
+      color: '#f1c40f',
+      fontFamily: 'monospace',
+    }).setOrigin(1, 0);
+
     // Back button
-    const backBtn = this.add.text(20, 20, '< BACK', {
+    const backBtn = this.add.text(20, 20, '< MENU', {
       fontSize: '14px',
       color: '#aaaaaa',
       fontFamily: 'monospace',
     }).setInteractive({ useHandCursor: true });
 
     backBtn.on('pointerdown', () => {
-      this.scene.start('MainMenuScene');
+      this.cameras.main.fadeOut(300, 0, 0, 0);
+      this.cameras.main.once('camerafadeoutcomplete', () => {
+        this.scene.start('MainMenuScene');
+      });
     });
 
-    // Level buttons (3 levels for M1)
-    for (let i = 0; i < 3; i++) {
-      const y = 160 + i * 100;
-      const levelNum = i + 1;
+    // Level buttons
+    LEVEL_DATABASE.forEach((level, i) => {
+      const y = 130 + i * 110;
+      const unlocked = GameState.isLevelUnlocked(level.id);
+      const stars = GameState.getLevelStars(level.id);
 
-      const bg = this.add.rectangle(GAME_WIDTH / 2, y, 200, 70, 0x334455);
-      bg.setInteractive({ useHandCursor: true });
+      const bgColor = unlocked ? 0x334455 : 0x222233;
+      const bg = this.add.rectangle(GAME_WIDTH / 2, y, 240, 80, bgColor)
+        .setStrokeStyle(1, unlocked ? 0x556677 : 0x333344);
 
-      this.add.text(GAME_WIDTH / 2, y - 10, `Level ${levelNum}`, {
-        fontSize: '18px',
-        color: '#ffffff',
+      // Level name
+      const nameColor = unlocked ? '#ffffff' : '#555555';
+      this.add.text(GAME_WIDTH / 2, y - 16, `${level.id}. ${level.name}`, {
+        fontSize: '16px',
+        color: nameColor,
         fontFamily: 'monospace',
       }).setOrigin(0.5);
 
-      this.add.text(GAME_WIDTH / 2, y + 14, `Wave x${levelNum}`, {
-        fontSize: '11px',
-        color: '#aaaaaa',
+      // Wave info
+      this.add.text(GAME_WIDTH / 2, y + 4, `${level.waves.length} waves`, {
+        fontSize: '10px',
+        color: unlocked ? '#888888' : '#444444',
         fontFamily: 'monospace',
       }).setOrigin(0.5);
 
-      bg.on('pointerover', () => bg.setFillStyle(0x445566));
-      bg.on('pointerout', () => bg.setFillStyle(0x334455));
-      bg.on('pointerdown', () => {
-        this.scene.start('BattleScene', { levelId: levelNum });
-      });
-    }
+      // Stars
+      if (stars > 0) {
+        const starStr = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+        this.add.text(GAME_WIDTH / 2, y + 20, starStr, {
+          fontSize: '14px',
+          color: '#ffcc00',
+          fontFamily: 'monospace',
+        }).setOrigin(0.5);
+      } else if (unlocked) {
+        this.add.text(GAME_WIDTH / 2, y + 20, '☆ ☆ ☆', {
+          fontSize: '14px',
+          color: '#444444',
+          fontFamily: 'monospace',
+        }).setOrigin(0.5);
+      } else {
+        this.add.text(GAME_WIDTH / 2, y + 20, 'LOCKED', {
+          fontSize: '12px',
+          color: '#444444',
+          fontFamily: 'monospace',
+        }).setOrigin(0.5);
+      }
+
+      if (unlocked) {
+        bg.setInteractive({ useHandCursor: true });
+        bg.on('pointerover', () => bg.setFillStyle(0x445566));
+        bg.on('pointerout', () => bg.setFillStyle(0x334455));
+        bg.on('pointerdown', () => {
+          this.cameras.main.fadeOut(300, 0, 0, 0);
+          this.cameras.main.once('camerafadeoutcomplete', () => {
+            this.scene.start('BattleScene', { levelId: level.id });
+          });
+        });
+      }
+    });
+
+    // Bottom hint
+    this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - 30, 'Clear a level to unlock the next!', {
+      fontSize: '9px',
+      color: '#555555',
+      fontFamily: 'monospace',
+    }).setOrigin(0.5);
   }
 }

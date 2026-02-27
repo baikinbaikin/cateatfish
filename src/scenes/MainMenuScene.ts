@@ -7,8 +7,10 @@ export class MainMenuScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.cameras.main.fadeIn(300, 0, 0, 0);
+
     // Title
-    this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3, 'MATCH LAND', {
+    this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 - 20, 'MATCH LAND', {
       fontSize: '32px',
       color: '#ffffff',
       fontFamily: 'monospace',
@@ -16,29 +18,60 @@ export class MainMenuScene extends Phaser.Scene {
     }).setOrigin(0.5);
 
     // Subtitle
-    this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 + 40, 'Pixel Match-3 RPG', {
+    this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 + 20, 'Pixel Match-3 RPG', {
       fontSize: '12px',
       color: '#aaaaaa',
       fontFamily: 'monospace',
     }).setOrigin(0.5);
 
+    // Decorative gems
+    const gemColors = [0xe74c3c, 0x3498db, 0x2ecc71, 0xf1c40f, 0x9b59b6];
+    for (let i = 0; i < 5; i++) {
+      const gem = this.add.rectangle(
+        100 + i * 40, GAME_HEIGHT / 3 + 60,
+        16, 16,
+        gemColors[i],
+      );
+      this.tweens.add({
+        targets: gem,
+        y: gem.y - 8,
+        duration: 600,
+        yoyo: true,
+        repeat: -1,
+        delay: i * 120,
+        ease: 'Sine.easeInOut',
+      });
+    }
+
     // Start button
-    const startBtn = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 40, '[ START ]', {
-      fontSize: '20px',
+    const startBtn = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 60, '[ START ]', {
+      fontSize: '22px',
       color: '#ffcc00',
       fontFamily: 'monospace',
+      fontStyle: 'bold',
     }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+    this.tweens.add({
+      targets: startBtn,
+      alpha: 0.6,
+      duration: 800,
+      yoyo: true,
+      repeat: -1,
+    });
 
     startBtn.on('pointerover', () => startBtn.setColor('#ffffff'));
     startBtn.on('pointerout', () => startBtn.setColor('#ffcc00'));
     startBtn.on('pointerdown', () => {
-      this.scene.start('LevelSelectScene');
+      this.cameras.main.fadeOut(300, 0, 0, 0);
+      this.cameras.main.once('camerafadeoutcomplete', () => {
+        this.scene.start('LevelSelectScene');
+      });
     });
 
     // Version
     this.add.text(4, GAME_HEIGHT - 16, `v${VERSION}`, {
       fontSize: '10px',
-      color: '#666666',
+      color: '#444444',
       fontFamily: 'monospace',
     });
   }

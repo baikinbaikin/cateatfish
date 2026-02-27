@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT, VERSION, GEM_COLOR_HEX, GemColor } from '../constants';
+import { loadGame } from '../data/SaveManager';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -7,12 +8,39 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload(): void {
-    // Generate placeholder gem textures (16x16 colored squares)
+    // Loading bar
+    const barW = 200;
+    const barH = 12;
+    const barX = (GAME_WIDTH - barW) / 2;
+    const barY = GAME_HEIGHT / 2;
+
+    const bg = this.add.rectangle(barX + barW / 2, barY, barW, barH, 0x333333);
+    const fill = this.add.rectangle(barX, barY, 0, barH, 0x3498db).setOrigin(0, 0.5);
+
+    this.add.text(GAME_WIDTH / 2, barY - 30, 'LOADING...', {
+      fontSize: '12px',
+      color: '#888888',
+      fontFamily: 'monospace',
+    }).setOrigin(0.5);
+
+    this.load.on('progress', (value: number) => {
+      fill.width = barW * value;
+    });
+
+    this.load.on('complete', () => {
+      bg.destroy();
+      fill.destroy();
+    });
+
+    // Generate placeholder textures
     this.generateGemTextures();
     this.generatePlaceholderTextures();
   }
 
   create(): void {
+    // Load saved game
+    loadGame();
+
     // Version text (bottom-left)
     this.add.text(4, GAME_HEIGHT - 16, `v${VERSION}`, {
       fontSize: '10px',
@@ -20,7 +48,14 @@ export class BootScene extends Phaser.Scene {
       fontFamily: 'monospace',
     });
 
-    this.scene.start('MainMenuScene');
+    // Fade to menu
+    this.cameras.main.fadeIn(300, 0, 0, 0);
+    this.time.delayedCall(400, () => {
+      this.cameras.main.fadeOut(300, 0, 0, 0);
+      this.cameras.main.once('camerafadeoutcomplete', () => {
+        this.scene.start('MainMenuScene');
+      });
+    });
   }
 
   private generateGemTextures(): void {
@@ -38,12 +73,10 @@ export class BootScene extends Phaser.Scene {
       const g = this.add.graphics();
       const hex = GEM_COLOR_HEX[colorEnum];
 
-      // Draw a simple pixel gem shape
       g.fillStyle(hex, 1);
       g.fillRect(2, 0, 12, 16);
       g.fillRect(0, 2, 16, 12);
 
-      // Highlight
       g.fillStyle(0xffffff, 0.3);
       g.fillRect(3, 1, 4, 4);
 
@@ -53,7 +86,6 @@ export class BootScene extends Phaser.Scene {
   }
 
   private generatePlaceholderTextures(): void {
-    // Hero placeholder (32x32)
     const heroColors = [0xe74c3c, 0x3498db, 0x2ecc71];
     const heroNames = ['hero_0', 'hero_1', 'hero_2'];
     for (let i = 0; i < 3; i++) {
@@ -61,13 +93,12 @@ export class BootScene extends Phaser.Scene {
       g.fillStyle(heroColors[i], 1);
       g.fillRect(0, 0, 32, 32);
       g.fillStyle(0xffffff, 0.5);
-      g.fillRect(10, 6, 12, 8); // face area
-      g.fillRect(8, 16, 16, 12); // body area
+      g.fillRect(10, 6, 12, 8);
+      g.fillRect(8, 16, 16, 12);
       g.generateTexture(heroNames[i], 32, 32);
       g.destroy();
     }
 
-    // Enemy placeholder (32x32)
     const g = this.add.graphics();
     g.fillStyle(0x555555, 1);
     g.fillRect(0, 0, 32, 32);
@@ -77,21 +108,5 @@ export class BootScene extends Phaser.Scene {
     g.fillRect(10, 20, 12, 4);
     g.generateTexture('enemy_default', 32, 32);
     g.destroy();
-
-    // Button background (64x24)
-    const bg = this.add.graphics();
-    bg.fillStyle(0x444466, 1);
-    bg.fillRect(0, 0, 64, 24);
-    bg.fillStyle(0x555588, 1);
-    bg.fillRect(1, 1, 62, 22);
-    bg.generateTexture('btn_bg', 64, 24);
-    bg.destroy();
-
-    // Timer bar background
-    const tb = this.add.graphics();
-    tb.fillStyle(0x333333, 1);
-    tb.fillRect(0, 0, GAME_WIDTH - 40, 8);
-    tb.generateTexture('timer_bar_bg', GAME_WIDTH - 40, 8);
-    tb.destroy();
   }
 }
