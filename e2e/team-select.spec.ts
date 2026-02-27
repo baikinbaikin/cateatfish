@@ -34,12 +34,13 @@ async function clickAt(page: Page, box: { x: number; y: number }, gx: number, gy
 }
 
 // Coordinates based on 360x640 game resolution (canvas may be scaled)
-const MENU_START = { x: 180, y: 380 };
-const MENU_TEAM = { x: 180, y: 345 };
+// MainCityScene bottom nav: 英雄 x=45 y=590, 戰鬥 x=135 y=590
+const NAV_HERO = { x: 45, y: 590 };
+const NAV_BATTLE = { x: 135, y: 590 };
 const LEVEL_1_BTN = { x: 180, y: 130 };
 
 test.describe('Team Select — E2E', () => {
-  test('MainMenu [TEAM] button navigates to TeamSelectScene', async ({ page }) => {
+  test('MainCity [英雄] button navigates to TeamSelectScene', async ({ page }) => {
     test.setTimeout(60000);
 
     await page.goto('/');
@@ -49,8 +50,8 @@ test.describe('Team Select — E2E', () => {
 
     const box = await getCanvasBox(page);
 
-    // Click TEAM button on main menu
-    await clickAt(page, box, MENU_TEAM.x, MENU_TEAM.y);
+    // Click 英雄 button on bottom nav
+    await clickAt(page, box, NAV_HERO.x, NAV_HERO.y);
     await page.waitForTimeout(1500);
 
     await page.screenshot({ path: `${SCREENSHOT_DIR}/team-01-scene.png` });
@@ -74,12 +75,12 @@ test.describe('Team Select — E2E', () => {
     const box = await getCanvasBox(page);
 
     // Go to team select
-    await clickAt(page, box, MENU_TEAM.x, MENU_TEAM.y);
+    await clickAt(page, box, NAV_HERO.x, NAV_HERO.y);
     await page.waitForTimeout(1500);
 
     // Click hero_yellow card (row 1 col 1 in roster grid)
-    // Roster starts at y≈215, cardH=85+8=93, col1 x≈250
-    await clickAt(page, box, 250, 215);
+    // Roster: startX=97.5, col1 x≈262, row1 y=215+93=308
+    await clickAt(page, box, 262, 308);
     await page.waitForTimeout(300);
 
     await page.screenshot({ path: `${SCREENSHOT_DIR}/team-02-add-hero.png` });
@@ -112,8 +113,8 @@ test.describe('Team Select — E2E', () => {
 
     const box = await getCanvasBox(page);
 
-    // Menu → Level Select → Level 1
-    await clickAt(page, box, MENU_START.x, MENU_START.y);
+    // MainCity → Level Select → Level 1
+    await clickAt(page, box, NAV_BATTLE.x, NAV_BATTLE.y);
     await page.waitForTimeout(1200);
     await clickAt(page, box, LEVEL_1_BTN.x, LEVEL_1_BTN.y);
     await page.waitForTimeout(2000);
@@ -137,8 +138,8 @@ test.describe('Team Select — E2E', () => {
 
     const box = await getCanvasBox(page);
 
-    // Menu → Level Select
-    await clickAt(page, box, MENU_START.x, MENU_START.y);
+    // MainCity → Level Select
+    await clickAt(page, box, NAV_BATTLE.x, NAV_BATTLE.y);
     await page.waitForTimeout(1200);
 
     // Click TEAM button on level select header (right side, y≈48)

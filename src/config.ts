@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from './constants';
 import { BootScene } from './scenes/BootScene';
-import { MainMenuScene } from './scenes/MainMenuScene';
+import { MainCityScene } from './scenes/MainCityScene';
 import { LevelSelectScene } from './scenes/LevelSelectScene';
 import { TeamSelectScene } from './scenes/TeamSelectScene';
 import { BattleScene } from './scenes/BattleScene';
@@ -19,5 +19,5 @@ export const gameConfig: Phaser.Types.Core.GameConfig = {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scene: [BootScene, MainMenuScene, LevelSelectScene, TeamSelectScene, BattleScene, BattleResultScene],
+  scene: [BootScene, MainCityScene, LevelSelectScene, TeamSelectScene, BattleScene, BattleResultScene],
 };

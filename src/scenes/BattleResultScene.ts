@@ -134,7 +134,7 @@ export class BattleResultScene extends Phaser.Scene {
       AudioManager.playSFX('button_click');
       this.cameras.main.fadeOut(300, 0, 0, 0);
       this.cameras.main.once('camerafadeoutcomplete', () => {
-        this.scene.start('LevelSelectScene');
+        this.scene.start('MainCityScene');
       });
     });
 

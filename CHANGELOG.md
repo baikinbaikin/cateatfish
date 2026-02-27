@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.9.0] - 2026-02-28
+### Added
+- 主城場景 MainCityScene 取代 MainMenuScene，作為遊戲中央樞紐
+- Zone A: 頂部狀態列（金幣顯示 + 音效切換按鈕）
+- Zone B: 標題區（MATCH LAND + 裝飾寶石 sine-wave 動畫 + 版本號）
+- Zone C1: 隊伍預覽（5 格英雄色塊 + 隊長技名稱 + 「編輯 >」連結）
+- Zone C2: 關卡進度（星級 + 關名 + 鎖定狀態 + 總星數統計）
+- Zone C3: Medieval Marketplace 佔位區（Coming in future updates）
+- Zone D: 底部導航列（英雄 / 戰鬥 / 商城 / 任務 四按鈕）
+- 「商城」「任務」按鈕 → Coming Soon toast（1500ms alpha tween）
+- Playwright E2E 測試 4 項（啟動無錯誤、英雄→隊伍→返回、戰鬥→關卡→返回、商城/任務 toast）
+
+### Changed
+- BootScene 導向 MainCityScene（原 MainMenuScene）
+- BattleResultScene CONTINUE → MainCityScene（原 LevelSelectScene）
+- LevelSelectScene 返回 → MainCityScene（原 MainMenuScene），文字改為「< 返回」
+- TeamSelectScene 預設 returnScene → MainCityScene（原 MainMenuScene）
+- 場景註冊列表：MainCityScene 取代 MainMenuScene
+- E2E 測試座標更新（team-select.spec.ts、audio.spec.ts 配合底部導航列位置）
+
 ## [0.8.0] - 2026-02-28
 ### Added
 - 隊伍編成 UI：TeamSelectScene 完整場景（5 槽位 + 8 英雄名單 + 隊長徽章 + 確認/返回）

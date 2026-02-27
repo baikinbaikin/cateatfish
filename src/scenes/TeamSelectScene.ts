@@ -6,7 +6,7 @@ import { saveGame } from '../data/SaveManager';
 import { AudioManager } from '../audio/AudioManager';
 
 export class TeamSelectScene extends Phaser.Scene {
-  private returnScene: string = 'MainMenuScene';
+  private returnScene: string = 'MainCityScene';
   private partyIds: string[] = [];
 
   // UI elements
@@ -20,7 +20,7 @@ export class TeamSelectScene extends Phaser.Scene {
   }
 
   init(data: { returnScene?: string }): void {
-    this.returnScene = data.returnScene ?? 'MainMenuScene';
+    this.returnScene = data.returnScene ?? 'MainCityScene';
   }
 
   create(): void {

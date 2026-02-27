@@ -66,7 +66,7 @@ export class BootScene extends Phaser.Scene {
     this.time.delayedCall(400, () => {
       this.cameras.main.fadeOut(300, 0, 0, 0);
       this.cameras.main.once('camerafadeoutcomplete', () => {
-        this.scene.start('MainMenuScene');
+        this.scene.start('MainCityScene');
       });
     });
   }

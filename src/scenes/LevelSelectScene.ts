@@ -60,7 +60,7 @@ export class LevelSelectScene extends Phaser.Scene {
     }).setOrigin(1, 0);
 
     // Back button
-    const backBtn = this.add.text(20, 20, '< MENU', {
+    const backBtn = this.add.text(20, 20, '< 返回', {
       fontSize: '14px',
       color: '#aaaaaa',
       fontFamily: 'monospace',
@@ -70,7 +70,7 @@ export class LevelSelectScene extends Phaser.Scene {
       AudioManager.playSFX('button_click');
       this.cameras.main.fadeOut(300, 0, 0, 0);
       this.cameras.main.once('camerafadeoutcomplete', () => {
-        this.scene.start('MainMenuScene');
+        this.scene.start('MainCityScene');
       });
     });
 

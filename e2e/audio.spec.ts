@@ -32,7 +32,8 @@ async function clickAt(page: Page, box: { x: number; y: number }, gx: number, gy
   await page.mouse.click(box.x + gx, box.y + gy);
 }
 
-const START_BTN = { x: 180, y: 380 };
+// MainCityScene bottom nav: 戰鬥 button
+const START_BTN = { x: 135, y: 590 };
 const LEVEL_1_BTN = { x: 180, y: 130 };
 const PAUSE_BTN = { x: 20, y: 10 };
 
