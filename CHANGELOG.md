@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.1] - 2026-02-27
+### Fixed
+- 連鎖計時器期間 L/T 形跨 matched/unmatched 邊界的配對偵測
+- MatchDetector 新增 `includeMatched` 選項，正確偵測擴展配對
+
+### Added
+- TODO_Features.md 功能待辦清單（規格書 vs 實作比對）
+
 ## [0.6.0] - 2026-02-27
 ### Added
 - ObjectPool 物件池避免 GC 卡頓
