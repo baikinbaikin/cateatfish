@@ -15,21 +15,29 @@ export interface MatchGroup {
   type: MatchType;
 }
 
-export function detectMatches(grid: (TileData | null)[][]): MatchGroup[] {
-  const horizontalRuns = findHorizontalRuns(grid);
-  const verticalRuns = findVerticalRuns(grid);
+export interface DetectMatchOptions {
+  includeMatched?: boolean;
+}
+
+export function detectMatches(
+  grid: (TileData | null)[][],
+  options?: DetectMatchOptions,
+): MatchGroup[] {
+  const includeMatched = options?.includeMatched ?? false;
+  const horizontalRuns = findHorizontalRuns(grid, includeMatched);
+  const verticalRuns = findVerticalRuns(grid, includeMatched);
   const merged = mergeOverlapping(horizontalRuns, verticalRuns);
   return merged;
 }
 
-function findHorizontalRuns(grid: (TileData | null)[][]): TileData[][] {
+function findHorizontalRuns(grid: (TileData | null)[][], includeMatched: boolean): TileData[][] {
   const runs: TileData[][] = [];
 
   for (let r = 0; r < BOARD_ROWS; r++) {
     let runStart = 0;
     while (runStart < BOARD_COLS) {
       const tile = grid[r][runStart];
-      if (!tile || tile.matched) {
+      if (!tile || (!includeMatched && tile.matched)) {
         runStart++;
         continue;
       }
@@ -37,7 +45,7 @@ function findHorizontalRuns(grid: (TileData | null)[][]): TileData[][] {
       let runEnd = runStart + 1;
       while (runEnd < BOARD_COLS) {
         const next = grid[r][runEnd];
-        if (!next || next.matched || next.color !== tile.color) break;
+        if (!next || (!includeMatched && next.matched) || next.color !== tile.color) break;
         runEnd++;
       }
 
@@ -57,14 +65,14 @@ function findHorizontalRuns(grid: (TileData | null)[][]): TileData[][] {
   return runs;
 }
 
-function findVerticalRuns(grid: (TileData | null)[][]): TileData[][] {
+function findVerticalRuns(grid: (TileData | null)[][], includeMatched: boolean): TileData[][] {
   const runs: TileData[][] = [];
 
   for (let c = 0; c < BOARD_COLS; c++) {
     let runStart = 0;
     while (runStart < BOARD_ROWS) {
       const tile = grid[runStart][c];
-      if (!tile || tile.matched) {
+      if (!tile || (!includeMatched && tile.matched)) {
         runStart++;
         continue;
       }
@@ -72,7 +80,7 @@ function findVerticalRuns(grid: (TileData | null)[][]): TileData[][] {
       let runEnd = runStart + 1;
       while (runEnd < BOARD_ROWS) {
         const next = grid[runEnd][c];
-        if (!next || next.matched || next.color !== tile.color) break;
+        if (!next || (!includeMatched && next.matched) || next.color !== tile.color) break;
         runEnd++;
       }
 

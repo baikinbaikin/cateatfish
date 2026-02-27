@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { GAME_WIDTH, BOARD_OFFSET_X, BOARD_OFFSET_Y, TILE_SIZE, BOARD_COLS, BOARD_ROWS } from '../constants';
 import { Board } from '../match3/Board';
 import { TileData } from '../match3/Tile';
-import { MatchGroup } from '../match3/MatchDetector';
+import { MatchGroup, MatchType } from '../match3/MatchDetector';
 import { ChainTimer } from '../match3/ChainTimer';
 import { ComboTracker } from '../match3/ComboTracker';
 import { BattleManager, BattleHero, MatchResolveData, AttackResult, EnemyAttackResult } from '../battle/BattleManager';
@@ -263,20 +263,52 @@ export class BattleScene extends Phaser.Scene {
 
     await this.boardRenderer.animateSwap(tileA, tileB);
 
-    const matches = this.board.findMatches();
+    // During chain timer: detect matches INCLUDING already-matched tiles
+    // so L/T shapes across matched/unmatched boundaries are found
+    const isChaining = this.chainTimer.state === 'running';
+    const allGroups = this.board.findMatches({ includeMatched: isChaining });
 
-    if (matches.length === 0) {
+    // Filter: only groups that contain at least one NEW (unmatched) tile
+    const relevantGroups = allGroups.filter((g) =>
+      g.tiles.some((t) => !t.matched),
+    );
+
+    if (relevantGroups.length === 0) {
+      // No new match, no extension → swap back
       this.board.swap(tileA, tileB);
       await this.boardRenderer.animateSwap(tileA, tileB);
       this.inputLocked = false;
       return;
     }
 
-    this.board.markMatches(matches);
-    this.pendingMatches.push(...matches);
+    // Collect only NEW tiles from relevant groups (don't re-count already matched)
+    const newTiles: TileData[] = [];
+    for (const group of relevantGroups) {
+      const groupNewTiles = group.tiles.filter((t) => !t.matched);
+      for (const t of groupNewTiles) {
+        t.matched = true;
+        newTiles.push(t);
+      }
+      // Add only new tiles to pending (old tiles are already counted)
+      if (groupNewTiles.length > 0) {
+        this.pendingMatches.push({
+          tiles: groupNewTiles,
+          color: group.color,
+          type: group.type,
+        });
+      }
+    }
+
     this.comboTracker.increment();
 
-    await this.boardRenderer.animateMatches(matches);
+    // Highlight the newly matched tiles
+    if (newTiles.length > 0) {
+      await this.boardRenderer.animateMatches([{
+        tiles: newTiles,
+        color: newTiles[0].color,
+        type: MatchType.THREE,
+      }]);
+    }
 
     if (this.chainTimer.state === 'idle') {
       this.chainTimer.start();

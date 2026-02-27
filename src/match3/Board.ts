@@ -1,6 +1,6 @@
 import { TileData, createTile, resetTileIdCounter } from './Tile';
 import { BOARD_COLS, BOARD_ROWS, GEM_COLOR_COUNT, GemColor } from '../constants';
-import { detectMatches, MatchGroup } from './MatchDetector';
+import { detectMatches, MatchGroup, DetectMatchOptions } from './MatchDetector';
 import { resolveFill, FillResult } from './BoardFiller';
 import { canSwap } from './SwapValidator';
 import { randomInt } from '../utils/MathUtils';
@@ -95,8 +95,8 @@ export class Board {
   }
 
   /** Detect current matches on the board. */
-  findMatches(): MatchGroup[] {
-    return detectMatches(this.grid);
+  findMatches(options?: DetectMatchOptions): MatchGroup[] {
+    return detectMatches(this.grid, options);
   }
 
   /** Mark tiles in match groups as matched. */
