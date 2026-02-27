@@ -56,6 +56,16 @@ export interface EnemyAttackResult {
   targetKilled: boolean;
 }
 
+export interface HealResult {
+  amount: number;    // per-hero heal amount
+  gemCount: number;  // HEART gem count
+}
+
+export interface ResolveResult {
+  attacks: AttackResult[];
+  heal: HealResult | null;
+}
+
 export class BattleManager {
   private _state: BattleState = 'INIT';
   private _heroes: BattleHero[] = [];
@@ -149,8 +159,8 @@ export class BattleManager {
     });
   }
 
-  /** Process match results → hero attacks. */
-  resolveMatches(data: MatchResolveData): AttackResult[] {
+  /** Process match results → hero attacks + healing. */
+  resolveMatches(data: MatchResolveData): ResolveResult {
     this._state = 'RESOLVE';
     EventBus.emit('battleStateChange', this._state);
 
@@ -212,16 +222,18 @@ export class BattleManager {
     }
 
     // Handle heart gems (healing)
+    let heal: HealResult | null = null;
     const heartGems = colorCounts.get(GemColor.HEART) ?? 0;
     if (heartGems >= 3) {
       const healAmount = heartGems * 50; // Simple M1 healing formula
       for (const hero of this.aliveHeroes) {
         hero.hp = Math.min(hero.maxHp, hero.hp + healAmount);
       }
-      EventBus.emit('partyHeal', { amount: healAmount, gemCount: heartGems });
+      heal = { amount: healAmount, gemCount: heartGems };
+      EventBus.emit('partyHeal', heal);
     }
 
-    return results;
+    return { attacks: results, heal };
   }
 
   /** Check if wave/battle is won. Returns true if battle continues. */

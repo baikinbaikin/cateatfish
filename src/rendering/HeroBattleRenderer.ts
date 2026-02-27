@@ -85,6 +85,27 @@ export class HeroBattleRenderer {
     });
   }
 
+  getHeroPosition(heroId: string): { x: number; y: number } | null {
+    const display = this.displays.get(heroId);
+    if (!display) return null;
+    return { x: display.sprite.x, y: display.sprite.y };
+  }
+
+  async animateHeal(heroId: string): Promise<void> {
+    const display = this.displays.get(heroId);
+    if (!display) return;
+
+    return new Promise((resolve) => {
+      this.scene.tweens.add({
+        targets: display.sprite,
+        fillColor: { from: 0x2ecc71, to: display.sprite.fillColor },
+        duration: 200,
+        yoyo: true,
+        onComplete: () => resolve(),
+      });
+    });
+  }
+
   async animateHit(heroId: string): Promise<void> {
     const display = this.displays.get(heroId);
     if (!display) return;

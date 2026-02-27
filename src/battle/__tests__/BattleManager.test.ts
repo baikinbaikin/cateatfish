@@ -49,7 +49,7 @@ describe('BattleManager', () => {
   it('should resolve matches and deal damage', () => {
     bm.start();
 
-    const results = bm.resolveMatches({
+    const result = bm.resolveMatches({
       matches: [
         { tiles: [{ id: 0 }, { id: 1 }, { id: 2 }] as any, color: GemColor.RED, type: 'three' as any },
       ],
@@ -59,9 +59,9 @@ describe('BattleManager', () => {
     });
 
     // Hero 1 (RED) should attack, hero 2 (BLUE) has no gems
-    expect(results.length).toBe(1);
-    expect(results[0].heroId).toBe('hero_1');
-    expect(results[0].damage).toBeGreaterThan(0);
+    expect(result.attacks.length).toBe(1);
+    expect(result.attacks[0].heroId).toBe('hero_1');
+    expect(result.attacks[0].damage).toBeGreaterThan(0);
   });
 
   it('should advance waves when enemies defeated', () => {
@@ -120,7 +120,7 @@ describe('BattleManager', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.01); // below 0.05 threshold
     bm.start();
 
-    const results = bm.resolveMatches({
+    const result = bm.resolveMatches({
       matches: [
         { tiles: [{ id: 0 }, { id: 1 }, { id: 2 }] as any, color: GemColor.RED, type: 'three' as any },
       ],
@@ -129,12 +129,12 @@ describe('BattleManager', () => {
       comboCount: 1,
     });
 
-    expect(results.length).toBe(1);
-    expect(results[0].isCrit).toBe(true);
+    expect(result.attacks.length).toBe(1);
+    expect(result.attacks[0].isCrit).toBe(true);
     // Crit damage = 100 ATK * 1.0 gemMod * 1.0 combo * 1.5 crit * elementMod * 1.0 leader
     // RED vs GREEN enemy → 1.5x element advantage
     // 100 * 1.0 * 1.0 * 1.5 * 1.5 * 1.0 = 225
-    expect(results[0].damage).toBe(225);
+    expect(result.attacks[0].damage).toBe(225);
 
     vi.restoreAllMocks();
   });
@@ -143,7 +143,7 @@ describe('BattleManager', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.99);
     bm.start();
 
-    const results = bm.resolveMatches({
+    const result = bm.resolveMatches({
       matches: [
         { tiles: [{ id: 0 }, { id: 1 }, { id: 2 }] as any, color: GemColor.RED, type: 'three' as any },
       ],
@@ -152,8 +152,8 @@ describe('BattleManager', () => {
       comboCount: 1,
     });
 
-    expect(results.length).toBe(1);
-    expect(results[0].isCrit).toBe(false);
+    expect(result.attacks.length).toBe(1);
+    expect(result.attacks[0].isCrit).toBe(false);
 
     vi.restoreAllMocks();
   });
@@ -183,5 +183,65 @@ describe('BattleManager', () => {
     expect(bmLeader.getLeaderBonus(GemColor.RED)).toBe(1.1);
     expect(bmLeader.getLeaderBonus(GemColor.BLUE)).toBe(1.1);
     expect(bmLeader.getLeaderBonus(GemColor.GREEN)).toBe(1.1);
+  });
+
+  it('should heal all alive heroes when HEART >= 3', () => {
+    const heroes = testHeroes.map((h) => ({ ...h, hp: 300 }));
+    const bmHeal = new BattleManager(testLevel, heroes);
+    bmHeal.start();
+
+    const result = bmHeal.resolveMatches({
+      matches: [
+        { tiles: [{ id: 0 }, { id: 1 }, { id: 2 }] as any, color: GemColor.HEART, type: 'three' as any },
+      ],
+      chainSteps: [],
+      comboMultiplier: 1.0,
+      comboCount: 1,
+    });
+
+    expect(result.heal).toEqual({ amount: 150, gemCount: 3 });
+    for (const hero of bmHeal.aliveHeroes) {
+      expect(hero.hp).toBe(450); // 300 + 150
+    }
+  });
+
+  it('should not heal when HEART < 3', () => {
+    const heroes = testHeroes.map((h) => ({ ...h, hp: 300 }));
+    const bmHeal = new BattleManager(testLevel, heroes);
+    bmHeal.start();
+
+    const result = bmHeal.resolveMatches({
+      matches: [
+        { tiles: [{ id: 0 }, { id: 1 }] as any, color: GemColor.HEART, type: 'three' as any },
+      ],
+      chainSteps: [],
+      comboMultiplier: 1.0,
+      comboCount: 1,
+    });
+
+    expect(result.heal).toBeNull();
+    for (const hero of bmHeal.aliveHeroes) {
+      expect(hero.hp).toBe(300); // unchanged
+    }
+  });
+
+  it('should cap heal at maxHp', () => {
+    const heroes = testHeroes.map((h) => ({ ...h, hp: 480, maxHp: 500 }));
+    const bmHeal = new BattleManager(testLevel, heroes);
+    bmHeal.start();
+
+    const result = bmHeal.resolveMatches({
+      matches: [
+        { tiles: [{ id: 0 }, { id: 1 }, { id: 2 }] as any, color: GemColor.HEART, type: 'three' as any },
+      ],
+      chainSteps: [],
+      comboMultiplier: 1.0,
+      comboCount: 1,
+    });
+
+    expect(result.heal).toEqual({ amount: 150, gemCount: 3 });
+    for (const hero of bmHeal.aliveHeroes) {
+      expect(hero.hp).toBe(500); // capped at maxHp, not 480+150=630
+    }
   });
 });

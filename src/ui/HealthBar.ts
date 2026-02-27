@@ -36,6 +36,14 @@ export class HealthBar {
     }
   }
 
+  flash(scene: Phaser.Scene, color: number = 0xffffff): void {
+    const originalColor = this.fill.fillColor;
+    this.fill.setFillStyle(color);
+    scene.time.delayedCall(150, () => {
+      this.fill.setFillStyle(originalColor);
+    });
+  }
+
   destroy(): void {
     this.bg.destroy();
     this.fill.destroy();

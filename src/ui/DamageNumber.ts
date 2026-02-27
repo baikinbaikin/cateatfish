@@ -10,12 +10,13 @@ export function showDamageNumber(
     fontSize?: string;
     isAdvantage?: boolean;
     isCrit?: boolean;
+    isHeal?: boolean;
   },
 ): void {
-  const color = options?.color ?? '#ffffff';
-  const fontSize = options?.fontSize ?? '16px';
+  const color = options?.isHeal ? '#2ecc71' : (options?.color ?? '#ffffff');
+  const fontSize = options?.isHeal ? '18px' : (options?.fontSize ?? '16px');
 
-  let displayText = `${damage}`;
+  let displayText = options?.isHeal ? `+${damage}` : `${damage}`;
   if (options?.isCrit) displayText += '!';
 
   const text = scene.add.text(x, y, displayText, {

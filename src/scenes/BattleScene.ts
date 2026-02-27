@@ -392,8 +392,13 @@ export class BattleScene extends Phaser.Scene {
       comboCount: this.comboTracker.count,
     };
 
-    const attackResults = this.battleManager.resolveMatches(resolveData);
-    await this.animateHeroAttacks(attackResults);
+    const resolveResult = this.battleManager.resolveMatches(resolveData);
+    await this.animateHeroAttacks(resolveResult.attacks);
+
+    // Heal visual
+    if (resolveResult.heal) {
+      await this.animateHeal(resolveResult.heal.amount);
+    }
 
     // Check wave status
     const waveStatus = this.battleManager.checkWaveStatus();
@@ -500,6 +505,43 @@ export class BattleScene extends Phaser.Scene {
       this.enemyRenderer.updateAll(this.battleManager.enemies);
       await this.delay(200);
     }
+  }
+
+  private async animateHeal(amount: number): Promise<void> {
+    // "HEAL!" floating text (pink, matching HEART gem color)
+    const healLabel = this.add.text(GAME_WIDTH / 2, 220, 'HEAL!', {
+      fontSize: '14px',
+      color: '#ff69b4',
+      fontFamily: 'monospace',
+      fontStyle: 'bold',
+      stroke: '#000000',
+      strokeThickness: 3,
+    }).setOrigin(0.5);
+
+    this.tweens.add({
+      targets: healLabel,
+      y: healLabel.y - 25,
+      alpha: 0,
+      duration: 1000,
+      onComplete: () => healLabel.destroy(),
+    });
+
+    // Per-hero: green tint flash + green +amount number
+    const healPromises: Promise<void>[] = [];
+    for (const hero of this.battleManager.aliveHeroes) {
+      healPromises.push(this.heroRenderer.animateHeal(hero.id));
+
+      const pos = this.heroRenderer.getHeroPosition(hero.id);
+      if (pos) {
+        showDamageNumber(this, pos.x, pos.y - 10, amount, { isHeal: true });
+      }
+    }
+
+    await Promise.all(healPromises);
+
+    // Update HP bars
+    this.heroRenderer.updateAll(this.battleManager.heroes);
+    await this.delay(200);
   }
 
   private async animateEnemyAttacks(results: EnemyAttackResult[]): Promise<void> {

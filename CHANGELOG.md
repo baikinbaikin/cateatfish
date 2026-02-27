@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.6.3] - 2026-02-27
+### Added
+- Heart 寶石治療視覺回饋：消除 3+ 顆 HEART 寶石後顯示綠色 `+N` 治療數字
+- "HEAL!" 粉色浮動文字（與 HEART 寶石同色 #ff69b4）
+- 英雄 sprite 綠色 tint 閃爍動畫（治療時）
+- HeroBattleRenderer.getHeroPosition() + animateHeal() 方法
+- HealthBar.flash() 閃爍方法
+- DamageNumber 新增 isHeal 選項（+ 前綴、綠色 #2ecc71、18px）
+
+### Changed
+- BattleManager.resolveMatches() 回傳型別從 `AttackResult[]` 改為 `ResolveResult { attacks, heal }`
+- BattleScene 接收 ResolveResult 並在攻擊動畫後播放治療動畫
+
+### Added (Tests)
+- BattleManager 單元測試 3 項（HEART ≥3 治療、HEART <3 不治療、治療不超過 maxHp）
+- Playwright E2E 測試：注入 HEART 棋盤 + 截圖驗證治療視覺效果
+
 ## [0.6.2] - 2026-02-27
 ### Added
 - 暴擊機制：5% 基礎暴擊率、1.5x 暴擊傷害倍率
