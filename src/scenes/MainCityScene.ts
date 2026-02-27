@@ -131,10 +131,16 @@ export class MainCityScene extends Phaser.Scene {
         const hero = getHeroDef(partyIds[i]);
         if (hero) {
           const colorHex = GEM_COLOR_HEX[hero.color] ?? 0x888888;
+          const inst = GameState.getHeroInstance(hero.id);
           this.add.rectangle(x, slotY - 6, 24, 24, colorHex);
           this.add.text(x, slotY + 12, hero.name, {
             fontSize: '8px',
             color: '#cccccc',
+            fontFamily: 'monospace',
+          }).setOrigin(0.5);
+          this.add.text(x, slotY + 22, `Lv.${inst.level}`, {
+            fontSize: '7px',
+            color: '#aaaaaa',
             fontFamily: 'monospace',
           }).setOrigin(0.5);
         }
@@ -170,30 +176,40 @@ export class MainCityScene extends Phaser.Scene {
 
     let totalStars = 0;
     const maxStars = LEVEL_DATABASE.length * 3;
+    let clearedCount = 0;
 
-    LEVEL_DATABASE.forEach((level, i) => {
-      const y = 318 + i * 22;
+    for (const level of LEVEL_DATABASE) {
       const stars = GameState.getLevelStars(level.id);
-      const unlocked = GameState.isLevelUnlocked(level.id);
       totalStars += stars;
+      if (stars > 0) clearedCount++;
+    }
 
-      const starStr = unlocked
-        ? '★'.repeat(stars) + '☆'.repeat(3 - stars)
-        : '🔒';
-      const nameColor = unlocked ? '#cccccc' : '#555555';
-
-      this.add.text(30, y, `${starStr} ${level.id}. ${level.name}`, {
-        fontSize: '10px',
-        color: nameColor,
-        fontFamily: 'monospace',
-      });
+    // Summary stats
+    this.add.text(30, 318, `通關: ${clearedCount} / ${LEVEL_DATABASE.length} 關卡`, {
+      fontSize: '11px',
+      color: '#cccccc',
+      fontFamily: 'monospace',
     });
 
-    // Total stars
-    this.add.text(20, 395, `Total: ${totalStars} / ${maxStars} ★`, {
-      fontSize: '9px',
-      color: '#888888',
+    this.add.text(30, 338, `★ ${totalStars} / ${maxStars}`, {
+      fontSize: '14px',
+      color: '#ffcc00',
       fontFamily: 'monospace',
+      fontStyle: 'bold',
+    });
+
+    // Show last few levels with stars
+    const recentLevels = LEVEL_DATABASE.filter((l) => GameState.isLevelUnlocked(l.id)).slice(-4);
+    recentLevels.forEach((level, i) => {
+      const y = 362 + i * 14;
+      const stars = GameState.getLevelStars(level.id);
+      const starStr = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+
+      this.add.text(30, y, `${starStr} ${level.id}. ${level.name}`, {
+        fontSize: '9px',
+        color: '#aaaaaa',
+        fontFamily: 'monospace',
+      });
     });
   }
 

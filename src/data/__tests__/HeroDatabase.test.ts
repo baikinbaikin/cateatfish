@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { HERO_DATABASE, getHeroDef } from '../HeroDatabase';
+import { HERO_DATABASE, getHeroDef, HeroRarity, HeroClass } from '../HeroDatabase';
 
 describe('HeroDatabase', () => {
   it('should have exactly 8 heroes', () => {
@@ -15,7 +15,7 @@ describe('HeroDatabase', () => {
     const hero = getHeroDef('hero_fire');
     expect(hero).toBeDefined();
     expect(hero!.name).toBe('赤炎');
-    expect(hero!.attack).toBe(120);
+    expect(hero!.baseAttack).toBe(120);
   });
 
   it('should return undefined for non-existent ID', () => {
@@ -35,5 +35,21 @@ describe('HeroDatabase', () => {
     expect(ids).toContain('hero_heart');
     expect(ids).toContain('hero_fire2');
     expect(ids).toContain('hero_blue2');
+  });
+
+  it('every hero should have rarity and heroClass', () => {
+    for (const hero of HERO_DATABASE) {
+      expect(hero.rarity).toBeDefined();
+      expect(hero.heroClass).toBeDefined();
+      expect(Object.values(HeroRarity)).toContain(hero.rarity);
+      expect(Object.values(HeroClass)).toContain(hero.heroClass);
+    }
+  });
+
+  it('should use baseHp and baseAttack fields', () => {
+    for (const hero of HERO_DATABASE) {
+      expect(hero.baseHp).toBeGreaterThan(0);
+      expect(hero.baseAttack).toBeGreaterThan(0);
+    }
   });
 });

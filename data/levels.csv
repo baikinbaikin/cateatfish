@@ -1,0 +1,13 @@
+id,name,zone,timeLimitSec,diagonalMode,goldReward,expReward,suggestedLevel,wave1,wave2,wave3,wave4
+1,Slime Forest,village,60,false,100,50,1,slime_green:2,slime_green:1|slime_blue:1,,
+2,Mushroom Path,village,60,false,120,60,1,slime_green:2|slime_blue:1,slime_blue:2,,
+3,Riverside Camp,village,70,false,140,70,2,slime_blue:2,wolf_gray:1,,
+4,Old Bridge,village,70,false,160,80,2,wolf_gray:1|slime_green:1,wolf_gray:2,,
+5,Dark Hollow,village,80,false,180,100,3,wolf_gray:2,slime_blue:1|wolf_gray:1,bat_purple:2,
+6,Bandit Outpost,village,80,false,200,120,4,wolf_gray:2|slime_blue:1,bat_purple:2,wolf_red:1,
+7,Wolf Den,village,90,false,220,140,5,wolf_red:1|wolf_gray:1,wolf_purple:1|slime_blue:1,golem_yellow:1,
+8,Cursed Ruins,village,90,false,250,160,5,bat_purple:2|slime_blue:1,wolf_purple:1|wolf_red:1,golem_yellow:1,
+9,Haunted Grove,village,100,false,280,180,6,wolf_purple:2,bat_purple:2|wolf_gray:1,wolf_red:2,
+10,Ancient Temple,village,100,true,320,200,7,wolf_red:2|bat_purple:1,wolf_purple:2|slime_blue:2,golem_yellow:1,
+11,Volcanic Path,village,110,true,360,220,8,wolf_red:2|wolf_purple:1,bat_purple:2|wolf_red:1,golem_yellow:1,dragon_red:1
+12,Dragon Peak,village,120,true,400,250,9,wolf_red:2,wolf_purple:1|bat_purple:2,dragon_red:1,

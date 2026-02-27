@@ -52,4 +52,20 @@ export const ENEMY_DATABASE: Record<string, Omit<EnemyDef, 'id'> & { id: string 
     countdown: 4,
     isBoss: true,
   },
+  wolf_gray: {
+    id: 'wolf_gray',
+    name: 'Gray Wolf',
+    hp: 400,
+    attack: 100,
+    color: GemColor.GREEN,
+    countdown: 3,
+  },
+  bat_purple: {
+    id: 'bat_purple',
+    name: 'Dark Bat',
+    hp: 350,
+    attack: 110,
+    color: GemColor.PURPLE,
+    countdown: 2,
+  },
 };

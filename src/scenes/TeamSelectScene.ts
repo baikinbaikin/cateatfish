@@ -4,6 +4,7 @@ import { HERO_DATABASE } from '../data/HeroDatabase';
 import { GameState } from '../data/GameState';
 import { saveGame } from '../data/SaveManager';
 import { AudioManager } from '../audio/AudioManager';
+import { scaledAttack } from '../data/HeroInstance';
 
 export class TeamSelectScene extends Phaser.Scene {
   private returnScene: string = 'MainCityScene';
@@ -198,12 +199,30 @@ export class TeamSelectScene extends Phaser.Scene {
 
       // Stats
       const colorName = GEM_COLOR_NAMES[hero.color]?.toUpperCase() ?? '???';
-      const statsText = this.add.text(-cardW / 2 + 20, -4, `${colorName}  ${hero.attack}A  ${hero.hp}HP`, {
+      const inst = GameState.getHeroInstance(hero.id);
+      const atk = scaledAttack(hero.baseAttack, inst.level);
+      const statsText = this.add.text(-cardW / 2 + 20, -4, `Lv.${inst.level}  ${colorName}  ${atk}A  ${hero.baseHp}HP`, {
         fontSize: '9px',
         color: '#aaaaaa',
         fontFamily: 'monospace',
-      });
+      }).setName('statsText');
       container.add(statsText);
+
+      // Detail button
+      const detailBtn = this.add.text(cardW / 2 - 8, cardH / 2 - 8, '詳情', {
+        fontSize: '8px',
+        color: '#44ccff',
+        fontFamily: 'monospace',
+      }).setOrigin(1, 1).setInteractive({ useHandCursor: true });
+      detailBtn.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+        pointer.event.stopPropagation();
+        AudioManager.playSFX('button_click');
+        this.cameras.main.fadeOut(300, 0, 0, 0);
+        this.cameras.main.once('camerafadeoutcomplete', () => {
+          this.scene.start('HeroDetailScene', { heroId: hero.id, returnScene: 'TeamSelectScene' });
+        });
+      });
+      container.add(detailBtn);
 
       // Leader skill name
       if (hero.leaderSkill) {
@@ -288,7 +307,8 @@ export class TeamSelectScene extends Phaser.Scene {
           heroSquare.setVisible(true);
           heroSquare.setFillStyle(GEM_COLOR_HEX[heroDef.color] ?? 0x888888);
           nameText.setText(heroDef.name);
-          atkText.setText(`${heroDef.attack}A`);
+          const slotInst = GameState.getHeroInstance(heroDef.id);
+          atkText.setText(`Lv.${slotInst.level}`);
 
           // Leader badge + gold border for slot 0
           const isLeader = i === 0;

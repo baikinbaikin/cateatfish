@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.10.0] - 2026-02-28
+### Added
+- 英雄升級系統：等級(1~10)、EXP 累積、金幣消耗升級
+- HeroInstanceData 持久化資料結構 + scaledAttack/scaledHp 公式
+- HeroRarity 列舉（Common/Uncommon/Rare/Epic/Legendary）+ HeroClass 列舉（Warrior/Mage/Tank/Healer/Ranger/Nomad）
+- RARITY_MULTIPLIER 稀有度乘數（影響升級金幣消耗）
+- GameState 新增方法：getHeroInstance、addExpToParty、levelUpHero、spendGold
+- SaveManager migration：自動補充 heroInstances 預設值
+- CSV 關卡資料管線：`data/levels.csv` + `LevelCsvParser.ts` 解析器
+- 關卡從 3 關擴充至 12 關（起始村莊 zone）
+- 新增敵人：wolf_gray（灰狼）、bat_purple（暗蝠）
+- LevelDef 擴充：zone、goldReward、expReward、suggestedLevel 欄位
+- HeroDetailScene 英雄詳情場景：等級/屬性/EXP 條/升級按鈕/稀有度/職業顯示
+- BattleResultScene 新增 EXP 獎勵顯示（"+X EXP"）
+- LevelSelectScene 12 關捲動支援（pointer drag 垂直捲動 + 遮罩）
+- LevelSelectScene 顯示每關金幣獎勵、EXP 獎勵、建議等級
+- MainCityScene 隊伍預覽新增 "Lv.X" 等級顯示
+- TeamSelectScene 名單卡新增 "Lv.X" + 「詳情」按鈕導向 HeroDetailScene
+- 戰鬥中使用 scaledAttack/scaledHp 計算實際英雄屬性
+- 單元測試新增：HeroInstance(18)、LevelCsvParser(7)、GameState(11)、HeroDatabase(2)
+- E2E 測試新增：hero-leveling.spec.ts（4 項）
+
+### Changed
+- HeroDef 欄位重新命名：`hp` → `baseHp`、`attack` → `baseAttack`
+- 8 位英雄皆指派 rarity 與 heroClass
+- BattleResultScene 金幣獎勵改讀 CSV goldReward（取代 levelId × 50）
+- LevelDatabase 改為 CSV 匯入 + parseLevelCsv()
+- MainCityScene 關卡進度改為摘要顯示（通關數/總星數 + 最近關卡）
+- 既有單元測試更新 baseHp/baseAttack 欄位名
+
 ## [0.9.0] - 2026-02-28
 ### Added
 - 主城場景 MainCityScene 取代 MainMenuScene，作為遊戲中央樞紐

@@ -6,6 +6,7 @@ import { LevelSelectScene } from './scenes/LevelSelectScene';
 import { TeamSelectScene } from './scenes/TeamSelectScene';
 import { BattleScene } from './scenes/BattleScene';
 import { BattleResultScene } from './scenes/BattleResultScene';
+import { HeroDetailScene } from './scenes/HeroDetailScene';
 
 export const gameConfig: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -19,5 +20,5 @@ export const gameConfig: Phaser.Types.Core.GameConfig = {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scene: [BootScene, MainCityScene, LevelSelectScene, TeamSelectScene, BattleScene, BattleResultScene],
+  scene: [BootScene, MainCityScene, LevelSelectScene, TeamSelectScene, HeroDetailScene, BattleScene, BattleResultScene],
 };

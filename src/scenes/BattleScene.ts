@@ -10,6 +10,7 @@ import { BattleManager, BattleHero, MatchResolveData, AttackResult, EnemyAttackR
 import { getLevelDef } from '../data/LevelDatabase';
 import { HERO_DATABASE, HeroDef, getHeroDef } from '../data/HeroDatabase';
 import { GameState } from '../data/GameState';
+import { scaledAttack, scaledHp } from '../data/HeroInstance';
 import { BoardRenderer } from '../rendering/BoardRenderer';
 import { EnemyRenderer } from '../rendering/EnemyRenderer';
 import { HeroBattleRenderer } from '../rendering/HeroBattleRenderer';
@@ -111,16 +112,21 @@ export class BattleScene extends Phaser.Scene {
       .filter((d): d is HeroDef => d !== undefined);
     if (heroDefs.length === 0) heroDefs = HERO_DATABASE.slice(0, 3);
 
-    const heroes: BattleHero[] = heroDefs.map((def) => ({
-      id: def.id,
-      name: def.name,
-      color: def.color,
-      hp: def.hp,
-      maxHp: def.hp,
-      attack: def.attack,
-      critRate: def.critRate ?? CRIT_RATE_BASE,
-      critMultiplier: def.critMultiplier ?? CRIT_MULTIPLIER_DEFAULT,
-    }));
+    const heroes: BattleHero[] = heroDefs.map((def) => {
+      const inst = GameState.getHeroInstance(def.id);
+      const hp = scaledHp(def.baseHp, inst.level);
+      const atk = scaledAttack(def.baseAttack, inst.level);
+      return {
+        id: def.id,
+        name: def.name,
+        color: def.color,
+        hp,
+        maxHp: hp,
+        attack: atk,
+        critRate: def.critRate ?? CRIT_RATE_BASE,
+        critMultiplier: def.critMultiplier ?? CRIT_MULTIPLIER_DEFAULT,
+      };
+    });
 
     this.battleManager = new BattleManager(levelDef, heroes, heroDefs);
 

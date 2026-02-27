@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { BattleManager, BattleHero } from '../BattleManager';
 import { LevelDef } from '../WaveManager';
 import { GemColor, CRIT_RATE_BASE, CRIT_MULTIPLIER_DEFAULT } from '../../constants';
-import { HeroDef } from '../../data/HeroDatabase';
+import { HeroDef, HeroRarity, HeroClass } from '../../data/HeroDatabase';
 
 const testLevel: LevelDef = {
   id: 1,
@@ -162,7 +162,7 @@ describe('BattleManager', () => {
   it('should apply Blaze leader skill: RED +20%, BLUE = 1.0', () => {
     const blazeHeroDefs: HeroDef[] = [
       {
-        id: 'hero_1', name: 'Blaze', color: GemColor.RED, hp: 500, attack: 100,
+        id: 'hero_1', name: 'Blaze', color: GemColor.RED, baseHp: 500, baseAttack: 100, rarity: HeroRarity.UNCOMMON, heroClass: HeroClass.WARRIOR,
         leaderSkill: { name: '火焰之怒', description: 'RED ATK +20%', type: 'atkBoost', color: GemColor.RED, multiplier: 1.2 },
       },
     ];
@@ -175,7 +175,7 @@ describe('BattleManager', () => {
   it('should apply Aqua leader skill: all colors +10%', () => {
     const aquaHeroDefs: HeroDef[] = [
       {
-        id: 'hero_2', name: 'Aqua', color: GemColor.BLUE, hp: 500, attack: 80,
+        id: 'hero_2', name: 'Aqua', color: GemColor.BLUE, baseHp: 500, baseAttack: 80, rarity: HeroRarity.UNCOMMON, heroClass: HeroClass.TANK,
         leaderSkill: { name: '水流護佑', description: 'All ATK +10%', type: 'atkBoost', multiplier: 1.1 },
       },
     ];
@@ -249,7 +249,7 @@ describe('BattleManager', () => {
   it('should apply hpBoost leader skill: all heroes maxHp/hp ×1.2', () => {
     const hpBoostDefs: HeroDef[] = [
       {
-        id: 'hero_blue2', name: '冰盾', color: GemColor.BLUE, hp: 950, attack: 90,
+        id: 'hero_blue2', name: '冰盾', color: GemColor.BLUE, baseHp: 950, baseAttack: 90, rarity: HeroRarity.EPIC, heroClass: HeroClass.TANK,
         leaderSkill: { name: '冰盾守護', description: '全隊 HP +20%', type: 'hpBoost', multiplier: 1.2 },
       },
     ];
@@ -267,7 +267,7 @@ describe('BattleManager', () => {
   it('should apply healBoost leader skill: heal amount multiplied', () => {
     const healBoostDefs: HeroDef[] = [
       {
-        id: 'hero_heart', name: '月華', color: GemColor.HEART, hp: 1000, attack: 70,
+        id: 'hero_heart', name: '月華', color: GemColor.HEART, baseHp: 1000, baseAttack: 70, rarity: HeroRarity.RARE, heroClass: HeroClass.HEALER,
         leaderSkill: { name: '生命祝福', description: '治療效果 +30%', type: 'healBoost', multiplier: 1.3 },
       },
     ];
@@ -315,7 +315,7 @@ describe('BattleManager', () => {
     // healBoost leader should NOT affect HP
     const healBoostDefs: HeroDef[] = [
       {
-        id: 'hero_heart', name: '月華', color: GemColor.HEART, hp: 1000, attack: 70,
+        id: 'hero_heart', name: '月華', color: GemColor.HEART, baseHp: 1000, baseAttack: 70, rarity: HeroRarity.RARE, heroClass: HeroClass.HEALER,
         leaderSkill: { name: '生命祝福', description: '治療效果 +30%', type: 'healBoost', multiplier: 1.3 },
       },
     ];

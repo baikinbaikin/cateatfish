@@ -1,5 +1,16 @@
 import { GemColor } from '../constants';
 
+export enum HeroRarity { COMMON, UNCOMMON, RARE, EPIC, LEGENDARY }
+export enum HeroClass  { WARRIOR, MAGE, TANK, HEALER, RANGER, NOMAD }
+
+export const RARITY_MULTIPLIER: Record<HeroRarity, number> = {
+  [HeroRarity.COMMON]: 1.0,
+  [HeroRarity.UNCOMMON]: 1.2,
+  [HeroRarity.RARE]: 1.5,
+  [HeroRarity.EPIC]: 2.0,
+  [HeroRarity.LEGENDARY]: 2.5,
+};
+
 export interface LeaderSkill {
   name: string;
   description: string;
@@ -12,11 +23,13 @@ export interface HeroDef {
   id: string;
   name: string;
   color: GemColor;
-  hp: number;
-  attack: number;
+  baseHp: number;
+  baseAttack: number;
   critRate?: number;
   critMultiplier?: number;
   leaderSkill?: LeaderSkill;
+  rarity: HeroRarity;
+  heroClass: HeroClass;
 }
 
 export const HERO_DATABASE: HeroDef[] = [
@@ -24,8 +37,10 @@ export const HERO_DATABASE: HeroDef[] = [
     id: 'hero_fire',
     name: '赤炎',
     color: GemColor.RED,
-    hp: 800,
-    attack: 120,
+    baseHp: 800,
+    baseAttack: 120,
+    rarity: HeroRarity.UNCOMMON,
+    heroClass: HeroClass.WARRIOR,
     leaderSkill: {
       name: '火焰之怒',
       description: '紅色英雄 ATK +20%',
@@ -38,8 +53,10 @@ export const HERO_DATABASE: HeroDef[] = [
     id: 'hero_water',
     name: '碧浪',
     color: GemColor.BLUE,
-    hp: 900,
-    attack: 100,
+    baseHp: 900,
+    baseAttack: 100,
+    rarity: HeroRarity.UNCOMMON,
+    heroClass: HeroClass.TANK,
     leaderSkill: {
       name: '水流護佑',
       description: '全隊 ATK +10%',
@@ -51,8 +68,10 @@ export const HERO_DATABASE: HeroDef[] = [
     id: 'hero_nature',
     name: '蒼棘',
     color: GemColor.GREEN,
-    hp: 850,
-    attack: 110,
+    baseHp: 850,
+    baseAttack: 110,
+    rarity: HeroRarity.UNCOMMON,
+    heroClass: HeroClass.RANGER,
     leaderSkill: {
       name: '自然共鳴',
       description: '綠色英雄 ATK +25%',
@@ -65,8 +84,10 @@ export const HERO_DATABASE: HeroDef[] = [
     id: 'hero_yellow',
     name: '雷光',
     color: GemColor.YELLOW,
-    hp: 750,
-    attack: 130,
+    baseHp: 750,
+    baseAttack: 130,
+    rarity: HeroRarity.RARE,
+    heroClass: HeroClass.MAGE,
     leaderSkill: {
       name: '雷霆之力',
       description: '黃色英雄 ATK +25%',
@@ -79,8 +100,10 @@ export const HERO_DATABASE: HeroDef[] = [
     id: 'hero_purple',
     name: '夜影',
     color: GemColor.PURPLE,
-    hp: 700,
-    attack: 140,
+    baseHp: 700,
+    baseAttack: 140,
+    rarity: HeroRarity.RARE,
+    heroClass: HeroClass.RANGER,
     leaderSkill: {
       name: '暗影之刃',
       description: '紫色英雄 ATK +25%',
@@ -93,8 +116,10 @@ export const HERO_DATABASE: HeroDef[] = [
     id: 'hero_heart',
     name: '月華',
     color: GemColor.HEART,
-    hp: 1000,
-    attack: 70,
+    baseHp: 1000,
+    baseAttack: 70,
+    rarity: HeroRarity.RARE,
+    heroClass: HeroClass.HEALER,
     leaderSkill: {
       name: '生命祝福',
       description: '治療效果 +30%',
@@ -106,8 +131,10 @@ export const HERO_DATABASE: HeroDef[] = [
     id: 'hero_fire2',
     name: '焱狂',
     color: GemColor.RED,
-    hp: 650,
-    attack: 150,
+    baseHp: 650,
+    baseAttack: 150,
+    rarity: HeroRarity.EPIC,
+    heroClass: HeroClass.MAGE,
     leaderSkill: {
       name: '焦熱打擊',
       description: '全隊 ATK +15%',
@@ -119,8 +146,10 @@ export const HERO_DATABASE: HeroDef[] = [
     id: 'hero_blue2',
     name: '冰盾',
     color: GemColor.BLUE,
-    hp: 950,
-    attack: 90,
+    baseHp: 950,
+    baseAttack: 90,
+    rarity: HeroRarity.EPIC,
+    heroClass: HeroClass.TANK,
     leaderSkill: {
       name: '冰盾守護',
       description: '全隊 HP +20%',

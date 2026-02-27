@@ -20,6 +20,10 @@ export interface LevelDef {
   waves: WaveDef[];
   diagonalMode?: boolean;
   timeLimitSec: number;
+  zone?: string;
+  goldReward?: number;
+  expReward?: number;
+  suggestedLevel?: number;
 }
 
 export class WaveManager {

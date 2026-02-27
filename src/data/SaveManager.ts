@@ -18,6 +18,7 @@ function migrateSaveData(data: GameStateData): GameStateData {
   if (!data.selectedPartyIds || data.selectedPartyIds.length === 0) {
     data.selectedPartyIds = (data.heroIds ?? []).slice(0, MAX_PARTY_SIZE);
   }
+  if (!data.heroInstances) data.heroInstances = {};
   return data;
 }
 

@@ -87,9 +87,13 @@ export class BattleResultScene extends Phaser.Scene {
         fontFamily: 'monospace',
       }).setOrigin(0.5);
 
-      // Gold reward
-      const goldReward = this.levelId * 50;
+      // Gold reward (from CSV, fallback to levelId * 50)
+      const goldReward = levelDef?.goldReward ?? this.levelId * 50;
+      const expReward = levelDef?.expReward ?? 0;
       GameState.addGold(goldReward);
+      if (expReward > 0) {
+        GameState.addExpToParty(expReward);
+      }
       GameState.completeLevelWithStars(this.levelId, stars);
       saveGame();
 
@@ -106,8 +110,24 @@ export class BattleResultScene extends Phaser.Scene {
         delay: 600,
       });
 
+      // EXP reward
+      if (expReward > 0) {
+        const expText = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 + 95, `+${expReward} EXP`, {
+          fontSize: '14px',
+          color: '#44ccff',
+          fontFamily: 'monospace',
+        }).setOrigin(0.5).setAlpha(0);
+
+        this.tweens.add({
+          targets: expText,
+          alpha: 1,
+          duration: 300,
+          delay: 700,
+        });
+      }
+
       // Total gold
-      this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 + 100, `Total: ${GameState.gold} Gold`, {
+      this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 + 115, `Total: ${GameState.gold} Gold`, {
         fontSize: '11px',
         color: '#888888',
         fontFamily: 'monospace',
