@@ -10,9 +10,11 @@
 - 對角線鄰接單元測試 3 項
 - 對角線模式邏輯層整合測試 6 項（swap→match→chain 完整流程 + 敵人加乘驗證）
 - Playwright E2E 測試 5 項（Level 3 斜向滑動、Level 1 四方向限制、多方向連續操作）
+- Playwright 截圖走訪測試 2 項（含 localStorage 預注入解鎖全關卡）
 - TODO_Features.md 功能待辦清單（規格書 vs 實作比對）
 
 ### Fixed
+- E2E 測試 Phaser canvas 點擊改用 `page.mouse.click()` 修正座標對應問題
 - 連鎖計時器期間 L/T 形跨 matched/unmatched 邊界的配對偵測
 - MatchDetector 新增 `includeMatched` 選項，正確偵測擴展配對
 
