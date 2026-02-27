@@ -8,6 +8,8 @@
 - 對角線模式啟用時敵人 HP/ATK ×1.2 維持平衡
 - Level 3 (Dragon Peak) 設為 diagonalMode
 - 對角線鄰接單元測試 3 項
+- 對角線模式邏輯層整合測試 6 項（swap→match→chain 完整流程 + 敵人加乘驗證）
+- Playwright E2E 測試 5 項（Level 3 斜向滑動、Level 1 四方向限制、多方向連續操作）
 - TODO_Features.md 功能待辦清單（規格書 vs 實作比對）
 
 ### Fixed
