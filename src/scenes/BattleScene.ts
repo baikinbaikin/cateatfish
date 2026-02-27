@@ -16,6 +16,7 @@ import { TimerBar } from '../ui/TimerBar';
 import { ComboDisplay } from '../ui/ComboDisplay';
 import { showDamageNumber } from '../ui/DamageNumber';
 import { PauseOverlay } from '../ui/PauseOverlay';
+import { AudioManager } from '../audio/AudioManager';
 import { EventBus } from '../utils/EventBus';
 
 type ScenePhase = 'PLAYER' | 'RESOLVING' | 'ENEMY' | 'RESULT';
@@ -57,6 +58,9 @@ export class BattleScene extends Phaser.Scene {
   // Accumulated matches during chain timer
   private pendingMatches: MatchGroup[] = [];
 
+  // Timer warning SFX debounce
+  private timerWarningPlayed: boolean = false;
+
   constructor() {
     super({ key: 'BattleScene' });
   }
@@ -75,6 +79,7 @@ export class BattleScene extends Phaser.Scene {
     this.isPaused = false;
     this.pendingPause = false;
     this.battleElapsedMs = 0;
+    this.timerWarningPlayed = false;
 
     const levelDef = getLevelDef(this.levelId);
     if (!levelDef) {
@@ -146,8 +151,9 @@ export class BattleScene extends Phaser.Scene {
     // Touch input
     this.setupInput();
 
-    // Start battle
+    // Start battle + BGM
     this.battleManager.start();
+    AudioManager.playBGM('battle');
     this.heroRenderer.createHeroes(this.battleManager.heroes);
     this.updateWaveText();
 
@@ -180,6 +186,7 @@ export class BattleScene extends Phaser.Scene {
     }).setInteractive({ useHandCursor: true });
 
     this.pauseBtn.on('pointerdown', () => {
+      AudioManager.playSFX('button_click');
       this.requestPause();
     });
 
@@ -211,6 +218,12 @@ export class BattleScene extends Phaser.Scene {
     if (this.chainTimer.state === 'running') {
       this.chainTimer.update(delta);
       this.timerBar.update(this.chainTimer.progress);
+
+      // Timer warning SFX when ≤ 1 second remaining
+      if (this.chainTimer.remaining <= 1000 && !this.timerWarningPlayed) {
+        this.timerWarningPlayed = true;
+        AudioManager.playSFX('timer_warning');
+      }
     }
 
     if (this.chainTimer.state === 'expired') {
@@ -343,6 +356,7 @@ export class BattleScene extends Phaser.Scene {
     }
 
     await this.boardRenderer.animateSwap(tileA, tileB);
+    AudioManager.playSFX('tile_swap');
 
     // During chain timer: detect matches INCLUDING already-matched tiles
     // so L/T shapes across matched/unmatched boundaries are found
@@ -380,7 +394,9 @@ export class BattleScene extends Phaser.Scene {
       }
     }
 
+    AudioManager.playSFX('tile_match');
     this.comboTracker.increment();
+    AudioManager.playSFX('combo_hit', { comboCount: this.comboTracker.count });
 
     // Highlight the newly matched tiles
     if (newTiles.length > 0) {
@@ -416,6 +432,7 @@ export class BattleScene extends Phaser.Scene {
     this.pendingPause = false;
     this.inputLocked = true;
     this.chainTimer.pause();
+    AudioManager.pauseBGM();
     this.pauseOverlay.show();
   }
 
@@ -423,6 +440,7 @@ export class BattleScene extends Phaser.Scene {
     this.isPaused = false;
     this.pauseOverlay.hide();
     this.chainTimer.resume();
+    AudioManager.resumeBGM();
 
     if (this.phase === 'PLAYER') {
       this.inputLocked = false;
@@ -506,6 +524,7 @@ export class BattleScene extends Phaser.Scene {
     // Next player turn
     this.chainTimer.reset();
     this.comboTracker.reset();
+    this.timerWarningPlayed = false;
     this.phase = 'PLAYER';
 
     if (this.pendingPause) {
@@ -518,6 +537,7 @@ export class BattleScene extends Phaser.Scene {
 
   private async animateHeroAttacks(results: AttackResult[]): Promise<void> {
     for (const result of results) {
+      AudioManager.playSFX('hero_attack');
       await this.heroRenderer.animateAttack(result.heroId);
       await this.enemyRenderer.animateHit(result.targetId);
 
@@ -576,6 +596,7 @@ export class BattleScene extends Phaser.Scene {
       }
 
       if (result.targetKilled) {
+        AudioManager.playSFX('enemy_defeat');
         await this.enemyRenderer.animateDeath(result.targetId);
       }
 
@@ -623,6 +644,7 @@ export class BattleScene extends Phaser.Scene {
 
   private async animateEnemyAttacks(results: EnemyAttackResult[]): Promise<void> {
     for (const result of results) {
+      AudioManager.playSFX('enemy_hit');
       await this.heroRenderer.animateHit(result.targetId);
 
       // Show damage on hero (we don't track hero positions precisely, use generic)
@@ -642,6 +664,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private cleanUp(): void {
+    AudioManager.stopBGM();
     document.removeEventListener('visibilitychange', this.visibilityHandler);
     this.game.events.off('blur', this.blurHandler);
     EventBus.removeAll();

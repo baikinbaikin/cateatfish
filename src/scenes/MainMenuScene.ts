@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT, VERSION } from '../constants';
+import { AudioManager } from '../audio/AudioManager';
 
 export class MainMenuScene extends Phaser.Scene {
   constructor() {
@@ -8,6 +9,9 @@ export class MainMenuScene extends Phaser.Scene {
 
   create(): void {
     this.cameras.main.fadeIn(300, 0, 0, 0);
+
+    // Start menu BGM
+    AudioManager.playBGM('menu');
 
     // Title
     this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 - 20, 'MATCH LAND', {
@@ -62,10 +66,24 @@ export class MainMenuScene extends Phaser.Scene {
     startBtn.on('pointerover', () => startBtn.setColor('#ffffff'));
     startBtn.on('pointerout', () => startBtn.setColor('#ffcc00'));
     startBtn.on('pointerdown', () => {
+      AudioManager.playSFX('button_click');
       this.cameras.main.fadeOut(300, 0, 0, 0);
       this.cameras.main.once('camerafadeoutcomplete', () => {
         this.scene.start('LevelSelectScene');
       });
+    });
+
+    // Audio toggle button (top-right)
+    const audioIcon = () => AudioManager.isMusicMuted && AudioManager.isSfxMuted ? '🔇' : '🔊';
+    const audioBtn = this.add.text(GAME_WIDTH - 30, 16, audioIcon(), {
+      fontSize: '16px',
+      fontFamily: 'monospace',
+    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+    audioBtn.on('pointerdown', () => {
+      AudioManager.toggleMusic();
+      AudioManager.toggleSfx();
+      audioBtn.setText(audioIcon());
     });
 
     // Version

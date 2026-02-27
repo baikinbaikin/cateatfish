@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.7.0] - 2026-02-27
+### Added
+- 音效/音樂系統：Web Audio API 程式合成（零外部素材檔案）
+- AudioManager 全域單例：管理 BGM/SFX 播放、音量控制、靜音切換
+- SynthEngine 合成引擎：playNote、scheduleMelody、8 種 SFX 合成函式
+- 4 首 BGM 曲目：menu（C 大調民謠風）、battle（A 小調緊湊節奏）、victory（上行琶音）、defeat（下行小調）
+- 8 種 SFX：tile_swap、tile_match、combo_hit、hero_attack、enemy_hit、enemy_defeat、button_click、timer_warning
+- 全場景 BGM 整合：主選單/關卡選擇（menu）、戰鬥（battle）、結算（victory/defeat）
+- BattleScene 完整 SFX 觸發：交換、配對、連擊、英雄攻擊、敵人受擊、敵人擊敗、計時器警告
+- 暫停選單新增 Music [ON]/[OFF] 和 SFX [ON]/[OFF] 切換按鈕
+- 主選單右上角音量切換按鈕（🔊/🔇）
+- GameState 新增 musicVolume/sfxVolume 欄位 + 存檔 migration
+- iOS AudioContext 首次觸控解鎖（pointerdown/touchstart）
+- 暫停時 BGM 自動暫停、恢復時 BGM 繼續
+- SynthEngine 單元測試 15 項 + AudioManager 單元測試 13 項
+- Playwright E2E 測試 3 項（全場景無錯誤、AudioContext 解鎖、音量 toggle 持久化）
+
+### Changed
+- PauseOverlay 面板高度從 160 擴大至 240，容納音量控制按鈕
+- RESUME/EXIT 按鈕位置下移配合新版面
+
 ## [0.6.5] - 2026-02-27
 ### Added
 - 星級評分條件：依據通關時間與全員存活動態計算 1~3 星（取代硬編碼 3 星）

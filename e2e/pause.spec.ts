@@ -80,8 +80,8 @@ async function getChainTimerElapsed(page: Page): Promise<number> {
 const START_BTN = { x: 180, y: 380 };
 const LEVEL_1_BTN = { x: 180, y: 130 };
 const PAUSE_BTN = { x: 20, y: 10 };
-const RESUME_BTN = { x: 180, y: 325 };   // center panel y + 5
-const EXIT_BTN = { x: 180, y: 365 };     // center panel y + 45
+const RESUME_BTN = { x: 180, y: 345 };   // center panel y + 25
+const EXIT_BTN = { x: 180, y: 385 };     // center panel y + 65
 
 async function navigateToBattle(page: Page) {
   await page.goto('/');

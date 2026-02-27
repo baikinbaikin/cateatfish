@@ -1,3 +1,4 @@
+import { DEFAULT_MUSIC_VOLUME, DEFAULT_SFX_VOLUME } from '../constants';
 import { GameState, GameStateData } from './GameState';
 
 const SAVE_KEY = 'matchland_save';
@@ -11,12 +12,18 @@ export function saveGame(): void {
   }
 }
 
+function migrateSaveData(data: GameStateData): GameStateData {
+  if (data.musicVolume === undefined) data.musicVolume = DEFAULT_MUSIC_VOLUME;
+  if (data.sfxVolume === undefined) data.sfxVolume = DEFAULT_SFX_VOLUME;
+  return data;
+}
+
 export function loadGame(): boolean {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return false;
 
-    const data: GameStateData = JSON.parse(raw);
+    const data: GameStateData = migrateSaveData(JSON.parse(raw));
     GameState.loadState(data);
     return true;
   } catch {

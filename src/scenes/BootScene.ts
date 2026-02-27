@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT, VERSION, GEM_COLOR_HEX, GemColor } from '../constants';
 import { loadGame } from '../data/SaveManager';
+import { AudioManager } from '../audio/AudioManager';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -40,6 +41,18 @@ export class BootScene extends Phaser.Scene {
   create(): void {
     // Load saved game
     loadGame();
+
+    // Initialize audio system
+    AudioManager.init();
+
+    // Unlock AudioContext on first user gesture (iOS requirement)
+    const unlockAudio = () => {
+      AudioManager.unlock();
+      this.game.canvas.removeEventListener('pointerdown', unlockAudio);
+      this.game.canvas.removeEventListener('touchstart', unlockAudio);
+    };
+    this.game.canvas.addEventListener('pointerdown', unlockAudio);
+    this.game.canvas.addEventListener('touchstart', unlockAudio);
 
     // Version text (bottom-left)
     this.add.text(4, GAME_HEIGHT - 16, `v${VERSION}`, {

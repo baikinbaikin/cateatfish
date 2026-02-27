@@ -81,5 +81,9 @@ export const DIAGONAL_ENEMY_MULTIPLIER = 1.2;
 export const CRIT_RATE_BASE = 0.05;
 export const CRIT_MULTIPLIER_DEFAULT = 1.5;
 
+// === Audio ===
+export const DEFAULT_MUSIC_VOLUME = 0.8;
+export const DEFAULT_SFX_VOLUME = 1.0;
+
 // === Version ===
-export const VERSION = '0.6.5';
+export const VERSION = '0.7.0';

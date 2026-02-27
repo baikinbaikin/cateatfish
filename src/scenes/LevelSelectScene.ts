@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../constants';
 import { LEVEL_DATABASE } from '../data/LevelDatabase';
 import { GameState } from '../data/GameState';
+import { AudioManager } from '../audio/AudioManager';
 
 export class LevelSelectScene extends Phaser.Scene {
   constructor() {
@@ -10,6 +11,9 @@ export class LevelSelectScene extends Phaser.Scene {
 
   create(): void {
     this.cameras.main.fadeIn(300, 0, 0, 0);
+
+    // Continue menu BGM (no-op if already playing)
+    AudioManager.playBGM('menu');
 
     this.add.text(GAME_WIDTH / 2, 50, 'SELECT LEVEL', {
       fontSize: '20px',
@@ -33,6 +37,7 @@ export class LevelSelectScene extends Phaser.Scene {
     }).setInteractive({ useHandCursor: true });
 
     backBtn.on('pointerdown', () => {
+      AudioManager.playSFX('button_click');
       this.cameras.main.fadeOut(300, 0, 0, 0);
       this.cameras.main.once('camerafadeoutcomplete', () => {
         this.scene.start('MainMenuScene');
@@ -91,6 +96,7 @@ export class LevelSelectScene extends Phaser.Scene {
         bg.on('pointerover', () => bg.setFillStyle(0x445566));
         bg.on('pointerout', () => bg.setFillStyle(0x334455));
         bg.on('pointerdown', () => {
+          AudioManager.playSFX('button_click');
           this.cameras.main.fadeOut(300, 0, 0, 0);
           this.cameras.main.once('camerafadeoutcomplete', () => {
             this.scene.start('BattleScene', { levelId: level.id });

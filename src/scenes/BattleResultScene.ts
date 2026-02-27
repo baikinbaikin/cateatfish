@@ -4,6 +4,7 @@ import { GameState } from '../data/GameState';
 import { saveGame } from '../data/SaveManager';
 import { getLevelDef } from '../data/LevelDatabase';
 import { calculateStars } from '../battle/StarRating';
+import { AudioManager } from '../audio/AudioManager';
 
 interface BattleResultData {
   victory?: boolean;
@@ -31,6 +32,9 @@ export class BattleResultScene extends Phaser.Scene {
 
   create(): void {
     this.cameras.main.fadeIn(300, 0, 0, 0);
+
+    // Play victory or defeat fanfare
+    AudioManager.playBGM(this.victory ? 'victory' : 'defeat');
 
     const titleText = this.victory ? 'VICTORY!' : 'DEFEAT';
     const titleColor = this.victory ? '#ffcc00' : '#ff4444';
@@ -127,6 +131,7 @@ export class BattleResultScene extends Phaser.Scene {
     continueBtn.on('pointerover', () => continueBtn.setColor('#ffcc00'));
     continueBtn.on('pointerout', () => continueBtn.setColor('#ffffff'));
     continueBtn.on('pointerdown', () => {
+      AudioManager.playSFX('button_click');
       this.cameras.main.fadeOut(300, 0, 0, 0);
       this.cameras.main.once('camerafadeoutcomplete', () => {
         this.scene.start('LevelSelectScene');
@@ -149,6 +154,7 @@ export class BattleResultScene extends Phaser.Scene {
       });
 
       retryBtn.on('pointerdown', () => {
+        AudioManager.playSFX('button_click');
         this.cameras.main.fadeOut(300, 0, 0, 0);
         this.cameras.main.once('camerafadeoutcomplete', () => {
           this.scene.start('BattleScene', { levelId: this.levelId });
