@@ -12,6 +12,7 @@ export const LEVEL_DATABASE: LevelDef[] = [
   {
     id: 1,
     name: 'Slime Forest',
+    timeLimitSec: 60,
     waves: [
       { enemies: [e('slime_green'), e('slime_green')] },
       { enemies: [e('slime_green'), e('slime_blue')] },
@@ -21,6 +22,7 @@ export const LEVEL_DATABASE: LevelDef[] = [
   {
     id: 2,
     name: 'Wolf Den',
+    timeLimitSec: 90,
     waves: [
       { enemies: [e('slime_blue'), e('slime_green')] },
       { enemies: [e('wolf_red'), e('wolf_purple')] },
@@ -32,6 +34,7 @@ export const LEVEL_DATABASE: LevelDef[] = [
     id: 3,
     name: 'Dragon Peak',
     diagonalMode: true,
+    timeLimitSec: 120,
     waves: [
       { enemies: [e('wolf_red'), e('wolf_red')] },
       { enemies: [e('wolf_purple'), e('slime_blue'), e('wolf_red')] },

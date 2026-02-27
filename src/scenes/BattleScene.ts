@@ -51,6 +51,9 @@ export class BattleScene extends Phaser.Scene {
   private visibilityHandler!: () => void;
   private blurHandler!: () => void;
 
+  // Battle elapsed time tracking
+  private battleElapsedMs: number = 0;
+
   // Accumulated matches during chain timer
   private pendingMatches: MatchGroup[] = [];
 
@@ -71,6 +74,7 @@ export class BattleScene extends Phaser.Scene {
     this.diagonalMode = false;
     this.isPaused = false;
     this.pendingPause = false;
+    this.battleElapsedMs = 0;
 
     const levelDef = getLevelDef(this.levelId);
     if (!levelDef) {
@@ -201,6 +205,7 @@ export class BattleScene extends Phaser.Scene {
 
   update(_time: number, delta: number): void {
     if (this.isPaused) return;
+    this.battleElapsedMs += delta;
     if (this.phase !== 'PLAYER') return;
 
     if (this.chainTimer.state === 'running') {
@@ -465,8 +470,14 @@ export class BattleScene extends Phaser.Scene {
     if (waveStatus === 'win') {
       this.phase = 'RESULT';
       await this.delay(500);
+      const allAlive = this.battleManager.heroes.every((h) => h.hp > 0);
       this.cleanUp();
-      this.scene.start('BattleResultScene', { victory: true, levelId: this.levelId });
+      this.scene.start('BattleResultScene', {
+        victory: true,
+        levelId: this.levelId,
+        elapsedMs: this.battleElapsedMs,
+        allAlive,
+      });
       return;
     }
 

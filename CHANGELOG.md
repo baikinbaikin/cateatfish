@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.6.5] - 2026-02-27
+### Added
+- 星級評分條件：依據通關時間與全員存活動態計算 1~3 星（取代硬編碼 3 星）
+- `calculateStars()` 純函式（1★ = 通關、2★ = 限時內通關、3★ = 限時內全員存活通關）
+- `LevelDef.timeLimitSec` 每關時間門檻（L1=60s、L2=90s、L3=120s）
+- `BattleScene` 戰鬥用時追蹤（`battleElapsedMs`），暫停時不計時
+- `BattleResultScene` 動態星級顯示 ★/☆ 混合字串 + 通關時間 `mm:ss` + 存活狀態文字
+- 勝利時傳遞 `elapsedMs` + `allAlive` 指標至結算場景
+- StarRating 單元測試 8 項（邊界條件、超時、全員存活、時間門檻 0s）
+- Playwright E2E 測試 3 項（3★ 快速通關、英雄陣亡 ≤2★、結算畫面時間顯示）
+
 ## [0.6.4] - 2026-02-27
 ### Added
 - 暫停功能：手動暫停按鈕（⏸）+ 自動暫停（App 進入背景時）

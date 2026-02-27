@@ -7,6 +7,7 @@ import { HeroDef } from '../../data/HeroDatabase';
 const testLevel: LevelDef = {
   id: 1,
   name: 'Test Level',
+  timeLimitSec: 60,
   waves: [
     {
       enemies: [

@@ -2,18 +2,31 @@ import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../constants';
 import { GameState } from '../data/GameState';
 import { saveGame } from '../data/SaveManager';
+import { getLevelDef } from '../data/LevelDatabase';
+import { calculateStars } from '../battle/StarRating';
+
+interface BattleResultData {
+  victory?: boolean;
+  levelId?: number;
+  elapsedMs?: number;
+  allAlive?: boolean;
+}
 
 export class BattleResultScene extends Phaser.Scene {
   private victory: boolean = false;
   private levelId: number = 1;
+  private elapsedMs: number = 0;
+  private allAlive: boolean = false;
 
   constructor() {
     super({ key: 'BattleResultScene' });
   }
 
-  init(data: { victory?: boolean; levelId?: number }): void {
+  init(data: BattleResultData): void {
     this.victory = data.victory ?? false;
     this.levelId = data.levelId ?? 1;
+    this.elapsedMs = data.elapsedMs ?? 0;
+    this.allAlive = data.allAlive ?? false;
   }
 
   create(): void {
@@ -39,9 +52,12 @@ export class BattleResultScene extends Phaser.Scene {
     });
 
     if (this.victory) {
-      // Stars
-      const stars = 3; // M1: always 3 stars on victory
-      const starStr = '★'.repeat(stars);
+      // Calculate stars dynamically
+      const levelDef = getLevelDef(this.levelId);
+      const timeLimitSec = levelDef?.timeLimitSec ?? 60;
+      const stars = calculateStars(this.elapsedMs, timeLimitSec, this.allAlive);
+
+      const starStr = '★'.repeat(stars) + '☆'.repeat(3 - stars);
       const starsText = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 + 30, starStr, {
         fontSize: '28px',
         color: '#ffcc00',
@@ -55,13 +71,25 @@ export class BattleResultScene extends Phaser.Scene {
         delay: 400,
       });
 
+      // Time and survival info
+      const totalSec = Math.floor(this.elapsedMs / 1000);
+      const mm = String(Math.floor(totalSec / 60)).padStart(2, '0');
+      const ss = String(totalSec % 60).padStart(2, '0');
+      const survivalText = this.allAlive ? 'All heroes survived' : 'Heroes fell in battle';
+
+      this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 + 55, `Time: ${mm}:${ss}  |  ${survivalText}`, {
+        fontSize: '9px',
+        color: '#aaaaaa',
+        fontFamily: 'monospace',
+      }).setOrigin(0.5);
+
       // Gold reward
       const goldReward = this.levelId * 50;
       GameState.addGold(goldReward);
       GameState.completeLevelWithStars(this.levelId, stars);
       saveGame();
 
-      const goldText = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 + 70, `+${goldReward} Gold`, {
+      const goldText = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 + 75, `+${goldReward} Gold`, {
         fontSize: '16px',
         color: '#f1c40f',
         fontFamily: 'monospace',
@@ -75,7 +103,7 @@ export class BattleResultScene extends Phaser.Scene {
       });
 
       // Total gold
-      this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 + 95, `Total: ${GameState.gold} Gold`, {
+      this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 + 100, `Total: ${GameState.gold} Gold`, {
         fontSize: '11px',
         color: '#888888',
         fontFamily: 'monospace',

@@ -187,6 +187,7 @@ describe('Diagonal Mode Integration', () => {
       const levelNormal = {
         id: 99,
         name: 'Test Normal',
+        timeLimitSec: 60,
         waves: [{
           enemies: [{
             id: 'test_enemy',
