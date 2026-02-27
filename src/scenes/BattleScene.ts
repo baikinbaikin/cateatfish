@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH, BOARD_OFFSET_X, BOARD_OFFSET_Y, TILE_SIZE, BOARD_COLS, BOARD_ROWS } from '../constants';
+import { GAME_WIDTH, BOARD_OFFSET_X, BOARD_OFFSET_Y, TILE_SIZE, BOARD_COLS, BOARD_ROWS, CRIT_RATE_BASE, CRIT_MULTIPLIER_DEFAULT } from '../constants';
 import { Board } from '../match3/Board';
 import { TileData } from '../match3/Tile';
 import { isAdjacent } from '../match3/SwapValidator';
@@ -8,7 +8,7 @@ import { ChainTimer } from '../match3/ChainTimer';
 import { ComboTracker } from '../match3/ComboTracker';
 import { BattleManager, BattleHero, MatchResolveData, AttackResult, EnemyAttackResult } from '../battle/BattleManager';
 import { getLevelDef } from '../data/LevelDatabase';
-import { HERO_DATABASE } from '../data/HeroDatabase';
+import { HERO_DATABASE, HeroDef } from '../data/HeroDatabase';
 import { BoardRenderer } from '../rendering/BoardRenderer';
 import { EnemyRenderer } from '../rendering/EnemyRenderer';
 import { HeroBattleRenderer } from '../rendering/HeroBattleRenderer';
@@ -84,16 +84,19 @@ export class BattleScene extends Phaser.Scene {
     }).setOrigin(0.5);
 
     // Initialize battle
-    const heroes: BattleHero[] = HERO_DATABASE.map((def) => ({
+    const heroDefs: HeroDef[] = HERO_DATABASE;
+    const heroes: BattleHero[] = heroDefs.map((def) => ({
       id: def.id,
       name: def.name,
       color: def.color,
       hp: def.hp,
       maxHp: def.hp,
       attack: def.attack,
+      critRate: def.critRate ?? CRIT_RATE_BASE,
+      critMultiplier: def.critMultiplier ?? CRIT_MULTIPLIER_DEFAULT,
     }));
 
-    this.battleManager = new BattleManager(levelDef, heroes);
+    this.battleManager = new BattleManager(levelDef, heroes, heroDefs);
 
     // Renderers
     this.enemyRenderer = new EnemyRenderer(this);
@@ -132,6 +135,27 @@ export class BattleScene extends Phaser.Scene {
     this.battleManager.start();
     this.heroRenderer.createHeroes(this.battleManager.heroes);
     this.updateWaveText();
+
+    // Show leader skill name
+    const leaderDef = heroDefs[0];
+    if (leaderDef?.leaderSkill) {
+      const lsText = this.add.text(GAME_WIDTH / 2, BOARD_OFFSET_Y - 15, leaderDef.leaderSkill.name, {
+        fontSize: '12px',
+        color: '#ffdd44',
+        fontFamily: 'monospace',
+        fontStyle: 'bold',
+        stroke: '#000000',
+        strokeThickness: 2,
+      }).setOrigin(0.5).setAlpha(1);
+
+      this.tweens.add({
+        targets: lsText,
+        alpha: 0,
+        delay: 1500,
+        duration: 500,
+        onComplete: () => lsText.destroy(),
+      });
+    }
 
     // Exit button
     const backBtn = this.add.text(20, 10, '< EXIT', {
@@ -418,13 +442,35 @@ export class BattleScene extends Phaser.Scene {
       const enemyPos = this.enemyRenderer.getEnemyPosition(result.targetId);
       if (enemyPos) {
         let color = '#ffffff';
+        if (result.isCrit) color = '#ffcc00';
         if (result.isAdvantage) color = '#ff6600';
         if (result.isDisadvantage) color = '#6699ff';
 
         showDamageNumber(this, enemyPos.x, enemyPos.y, result.damage, {
           color,
           isAdvantage: result.isAdvantage,
+          isCrit: result.isCrit,
         });
+
+        // "CRITICAL!" text
+        if (result.isCrit) {
+          const critText = this.add.text(enemyPos.x, enemyPos.y - 30, 'CRITICAL!', {
+            fontSize: '10px',
+            color: '#ffcc00',
+            fontFamily: 'monospace',
+            fontStyle: 'bold',
+            stroke: '#000000',
+            strokeThickness: 2,
+          }).setOrigin(0.5);
+
+          this.tweens.add({
+            targets: critText,
+            y: critText.y - 20,
+            alpha: 0,
+            duration: 1000,
+            onComplete: () => critText.destroy(),
+          });
+        }
 
         // "SUPER EFFECTIVE!" text
         if (result.isAdvantage) {

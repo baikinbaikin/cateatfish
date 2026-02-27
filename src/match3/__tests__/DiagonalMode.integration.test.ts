@@ -213,6 +213,8 @@ describe('Diagonal Mode Integration', () => {
         hp: 500,
         maxHp: 500,
         attack: 50,
+        critRate: 0.05,
+        critMultiplier: 1.5,
       }];
 
       const bmNormal = new BattleManager(levelNormal, [...heroes]);

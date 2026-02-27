@@ -1,7 +1,8 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { BattleManager, BattleHero } from '../BattleManager';
 import { LevelDef } from '../WaveManager';
-import { GemColor } from '../../constants';
+import { GemColor, CRIT_RATE_BASE, CRIT_MULTIPLIER_DEFAULT } from '../../constants';
+import { HeroDef } from '../../data/HeroDatabase';
 
 const testLevel: LevelDef = {
   id: 1,
@@ -21,15 +22,16 @@ const testLevel: LevelDef = {
 };
 
 const testHeroes: BattleHero[] = [
-  { id: 'hero_1', name: 'Fire', color: GemColor.RED, hp: 500, maxHp: 500, attack: 100 },
-  { id: 'hero_2', name: 'Water', color: GemColor.BLUE, hp: 500, maxHp: 500, attack: 80 },
+  { id: 'hero_1', name: 'Fire', color: GemColor.RED, hp: 500, maxHp: 500, attack: 100, critRate: CRIT_RATE_BASE, critMultiplier: CRIT_MULTIPLIER_DEFAULT },
+  { id: 'hero_2', name: 'Water', color: GemColor.BLUE, hp: 500, maxHp: 500, attack: 80, critRate: CRIT_RATE_BASE, critMultiplier: CRIT_MULTIPLIER_DEFAULT },
 ];
 
 describe('BattleManager', () => {
   let bm: BattleManager;
 
   beforeEach(() => {
-    bm = new BattleManager(testLevel, testHeroes);
+    const heroes = testHeroes.map((h) => ({ ...h }));
+    bm = new BattleManager(testLevel, heroes);
   });
 
   it('should start in INIT state', () => {
@@ -112,5 +114,74 @@ describe('BattleManager', () => {
     const status = bm.checkPartyStatus();
     expect(status).toBe('lose');
     expect(bm.state).toBe('LOSE');
+  });
+
+  it('should trigger crit when Math.random < critRate', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.01); // below 0.05 threshold
+    bm.start();
+
+    const results = bm.resolveMatches({
+      matches: [
+        { tiles: [{ id: 0 }, { id: 1 }, { id: 2 }] as any, color: GemColor.RED, type: 'three' as any },
+      ],
+      chainSteps: [],
+      comboMultiplier: 1.0,
+      comboCount: 1,
+    });
+
+    expect(results.length).toBe(1);
+    expect(results[0].isCrit).toBe(true);
+    // Crit damage = 100 ATK * 1.0 gemMod * 1.0 combo * 1.5 crit * elementMod * 1.0 leader
+    // RED vs GREEN enemy → 1.5x element advantage
+    // 100 * 1.0 * 1.0 * 1.5 * 1.5 * 1.0 = 225
+    expect(results[0].damage).toBe(225);
+
+    vi.restoreAllMocks();
+  });
+
+  it('should not trigger crit when Math.random >= critRate', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    bm.start();
+
+    const results = bm.resolveMatches({
+      matches: [
+        { tiles: [{ id: 0 }, { id: 1 }, { id: 2 }] as any, color: GemColor.RED, type: 'three' as any },
+      ],
+      chainSteps: [],
+      comboMultiplier: 1.0,
+      comboCount: 1,
+    });
+
+    expect(results.length).toBe(1);
+    expect(results[0].isCrit).toBe(false);
+
+    vi.restoreAllMocks();
+  });
+
+  it('should apply Blaze leader skill: RED +20%, BLUE = 1.0', () => {
+    const blazeHeroDefs: HeroDef[] = [
+      {
+        id: 'hero_1', name: 'Blaze', color: GemColor.RED, hp: 500, attack: 100,
+        leaderSkill: { name: '火焰之怒', description: 'RED ATK +20%', type: 'atkBoost', color: GemColor.RED, multiplier: 1.2 },
+      },
+    ];
+
+    const bmLeader = new BattleManager(testLevel, testHeroes, blazeHeroDefs);
+    expect(bmLeader.getLeaderBonus(GemColor.RED)).toBe(1.2);
+    expect(bmLeader.getLeaderBonus(GemColor.BLUE)).toBe(1.0);
+  });
+
+  it('should apply Aqua leader skill: all colors +10%', () => {
+    const aquaHeroDefs: HeroDef[] = [
+      {
+        id: 'hero_2', name: 'Aqua', color: GemColor.BLUE, hp: 500, attack: 80,
+        leaderSkill: { name: '水流護佑', description: 'All ATK +10%', type: 'atkBoost', multiplier: 1.1 },
+      },
+    ];
+
+    const bmLeader = new BattleManager(testLevel, testHeroes, aquaHeroDefs);
+    expect(bmLeader.getLeaderBonus(GemColor.RED)).toBe(1.1);
+    expect(bmLeader.getLeaderBonus(GemColor.BLUE)).toBe(1.1);
+    expect(bmLeader.getLeaderBonus(GemColor.GREEN)).toBe(1.1);
   });
 });

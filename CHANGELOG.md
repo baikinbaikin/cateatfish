@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.6.2] - 2026-02-27
+### Added
+- 暴擊機制：5% 基礎暴擊率、1.5x 暴擊傷害倍率
+- 暴擊視覺效果：黃色 "CRITICAL!" 浮動文字 + 傷害數字加 "!" 後綴
+- 隊長技能系統：隊伍第一位英雄的技能自動生效
+- 隊長技能資料：Blaze 火焰之怒 (RED +20%)、Aqua 水流護佑 (全隊 +10%)、Thorn 自然共鳴 (GREEN +25%)
+- 戰鬥開始時顯示隊長技能名稱（1.5 秒淡出）
+- HeroDef 擴充 critRate / critMultiplier / LeaderSkill 介面
+- BattleManager.getLeaderBonus() 隊長加成計算
+- DamageCalculator 單元測試 4 項（暴擊倍率、隊長加成、複合計算、無暴擊判定）
+- BattleManager 單元測試 4 項（Math.random mock 暴擊觸發/不觸發、Blaze/Aqua 隊長加成）
+- Playwright E2E 測試：隊長技能顯示 + 注入棋盤觸發攻擊動畫驗證
+- window.phaserGame 暴露遊戲實例供 E2E 測試存取
+
 ## [0.6.1] - 2026-02-27
 ### Added
 - 對角線模式（Diagonal Mode）：部分關卡支援 8 方向交換寶石

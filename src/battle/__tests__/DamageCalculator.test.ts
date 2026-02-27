@@ -119,4 +119,67 @@ describe('DamageCalculator', () => {
     // 120 * 1.5 * 1.25 * 1.0 * 1.5 * 1.0 = 337.5 → 338
     expect(result.finalDamage).toBe(338);
   });
+
+  it('should apply crit multiplier 1.5x and set isCrit true', () => {
+    const result = calculateDamage({
+      heroAttack: 100,
+      gemCount: 3,
+      comboMultiplier: 1.0,
+      critMultiplier: 1.5,
+      attackColor: GemColor.RED,
+      defenseColor: GemColor.RED,
+      leaderBonus: 1.0,
+    });
+
+    // 100 * 1.0 * 1.0 * 1.5 * 1.0 * 1.0 = 150
+    expect(result.finalDamage).toBe(150);
+    expect(result.isCrit).toBe(true);
+  });
+
+  it('should apply leader bonus 1.2x', () => {
+    const result = calculateDamage({
+      heroAttack: 100,
+      gemCount: 3,
+      comboMultiplier: 1.0,
+      critMultiplier: 1.0,
+      attackColor: GemColor.RED,
+      defenseColor: GemColor.RED,
+      leaderBonus: 1.2,
+    });
+
+    // 100 * 1.0 * 1.0 * 1.0 * 1.0 * 1.2 = 120
+    expect(result.finalDamage).toBe(120);
+    expect(result.isCrit).toBe(false);
+  });
+
+  it('should apply crit + leader + element combined', () => {
+    const result = calculateDamage({
+      heroAttack: 100,
+      gemCount: 3,
+      comboMultiplier: 1.0,
+      critMultiplier: 1.5,
+      attackColor: GemColor.RED,
+      defenseColor: GemColor.GREEN, // 1.5x advantage
+      leaderBonus: 1.2,
+    });
+
+    // 100 * 1.0 * 1.0 * 1.5 * 1.5 * 1.2 = 270
+    expect(result.finalDamage).toBe(270);
+    expect(result.isCrit).toBe(true);
+    expect(result.isAdvantage).toBe(true);
+  });
+
+  it('should have isCrit false when critMultiplier is 1.0', () => {
+    const result = calculateDamage({
+      heroAttack: 100,
+      gemCount: 3,
+      comboMultiplier: 1.0,
+      critMultiplier: 1.0,
+      attackColor: GemColor.RED,
+      defenseColor: GemColor.RED,
+      leaderBonus: 1.0,
+    });
+
+    expect(result.isCrit).toBe(false);
+  });
 });

@@ -5,6 +5,7 @@ import { calculateDamage } from './DamageCalculator';
 import { decrementCountdowns, getAttackingEnemies, resetCountdown } from './EnemyAI';
 import { WaveManager, LevelDef, EnemyDef } from './WaveManager';
 import { EventBus } from '../utils/EventBus';
+import { LeaderSkill, HeroDef } from '../data/HeroDatabase';
 
 export interface BattleHero {
   id: string;
@@ -13,6 +14,8 @@ export interface BattleHero {
   hp: number;
   maxHp: number;
   attack: number;
+  critRate: number;
+  critMultiplier: number;
 }
 
 export interface BattleEnemy {
@@ -59,11 +62,16 @@ export class BattleManager {
   private _enemies: BattleEnemy[] = [];
   private waveManager: WaveManager;
   private diagonalMode: boolean;
+  private leaderSkill: LeaderSkill | undefined;
 
-  constructor(level: LevelDef, heroes: BattleHero[]) {
+  constructor(level: LevelDef, heroes: BattleHero[], heroDefs?: HeroDef[]) {
     this._heroes = heroes;
     this.waveManager = new WaveManager(level);
     this.diagonalMode = level.diagonalMode ?? false;
+    // Leader = first hero; look up from heroDefs if provided
+    if (heroDefs && heroDefs.length > 0) {
+      this.leaderSkill = heroDefs[0].leaderSkill;
+    }
   }
 
   get state(): BattleState {
@@ -92,6 +100,17 @@ export class BattleManager {
 
   get totalWaves(): number {
     return this.waveManager.totalWaves;
+  }
+
+  /** Get leader bonus multiplier for a hero's color. */
+  getLeaderBonus(heroColor: GemColor): number {
+    if (!this.leaderSkill) return 1.0;
+    if (this.leaderSkill.type !== 'atkBoost') return 1.0;
+    // undefined color = all colors match
+    if (this.leaderSkill.color === undefined || this.leaderSkill.color === heroColor) {
+      return this.leaderSkill.multiplier;
+    }
+    return 1.0;
   }
 
   /** Initialize first wave. */
@@ -162,14 +181,18 @@ export class BattleManager {
       const target = this.aliveEnemies[0];
       if (!target) break;
 
+      // Crit roll
+      const isCrit = Math.random() < hero.critRate;
+      const critMultiplier = isCrit ? hero.critMultiplier : 1.0;
+
       const dmgResult = calculateDamage({
         heroAttack: hero.attack,
         gemCount,
         comboMultiplier: data.comboMultiplier,
-        critMultiplier: 1.0, // M1: no crit
+        critMultiplier,
         attackColor: hero.color,
         defenseColor: target.color,
-        leaderBonus: 1.0, // M1: no leader skill
+        leaderBonus: this.getLeaderBonus(hero.color),
       });
 
       target.hp = Math.max(0, target.hp - dmgResult.finalDamage);
