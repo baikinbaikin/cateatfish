@@ -1,0 +1,22 @@
+import Phaser from 'phaser';
+import { GAME_WIDTH, GAME_HEIGHT } from './constants';
+import { BootScene } from './scenes/BootScene';
+import { MainMenuScene } from './scenes/MainMenuScene';
+import { LevelSelectScene } from './scenes/LevelSelectScene';
+import { BattleScene } from './scenes/BattleScene';
+import { BattleResultScene } from './scenes/BattleResultScene';
+
+export const gameConfig: Phaser.Types.Core.GameConfig = {
+  type: Phaser.AUTO,
+  width: GAME_WIDTH,
+  height: GAME_HEIGHT,
+  parent: 'game-container',
+  backgroundColor: '#1a1a2e',
+  pixelArt: true,
+  roundPixels: true,
+  scale: {
+    mode: Phaser.Scale.FIT,
+    autoCenter: Phaser.Scale.CENTER_BOTH,
+  },
+  scene: [BootScene, MainMenuScene, LevelSelectScene, BattleScene, BattleResultScene],
+};

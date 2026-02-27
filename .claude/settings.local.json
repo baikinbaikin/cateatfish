@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(afplay:*)",
+      "Bash(ls -lh /System/Library/Sounds/*.aiff)",
+      "Bash(python3:*)",
+      "Bash(open:*)",
+      "WebSearch",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:capacitorjs.com)",
+      "WebFetch(domain:phaser.io)",
+      "WebFetch(domain:www.belenalbeza.com)",
+      "WebFetch(domain:emanueleferonato.com)",
+      "Bash(npm install:*)",
+      "Bash(npx tsc:*)"
+    ]
+  }
+}
