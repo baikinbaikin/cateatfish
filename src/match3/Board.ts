@@ -1,6 +1,6 @@
 import { TileData, createTile, resetTileIdCounter } from './Tile';
 import { BOARD_COLS, BOARD_ROWS, GEM_COLOR_COUNT, GemColor } from '../constants';
-import { detectMatches, MatchGroup, DetectMatchOptions } from './MatchDetector';
+import { detectMatches, MatchGroup, MatchType, DetectMatchOptions } from './MatchDetector';
 import { resolveFill, FillResult } from './BoardFiller';
 import { canSwap } from './SwapValidator';
 import { randomInt } from '../utils/MathUtils';
@@ -109,29 +109,110 @@ export class Board {
   }
 
   /** Resolve: remove matched → gravity → fill → detect new matches.
-   *  Returns each step of the chain. */
-  resolveChain(randomColor?: () => GemColor): ChainStep[] {
+   *  Returns each step of the chain.
+   *  @param initialMatches — player's direct matches (for bomb spawning from 5-match) */
+  resolveChain(randomColor?: () => GemColor, initialMatches?: MatchGroup[]): ChainStep[] {
     const steps: ChainStep[] = [];
+
+    // Spawn bombs from 5-match in initial matches
+    if (initialMatches) {
+      this.processBombSpawns(initialMatches);
+    }
+
+    // Detonate any matched bomb tiles (from initial matches)
+    const initialDetonated = this.detonateBombs();
 
     // First: resolve current matched tiles
     let fillResult = resolveFill(this.grid, randomColor);
     let matches = detectMatches(this.grid);
 
-    // If there were drops/fills, that's a step even without new matches initially
-    if (fillResult.drops.length > 0 || fillResult.newTiles.length > 0) {
-      steps.push({ matches: [], fillResult });
+    // If there were drops/fills or detonations, that's a step
+    if (fillResult.drops.length > 0 || fillResult.newTiles.length > 0 || initialDetonated.length > 0) {
+      steps.push({ matches: initialDetonated, fillResult });
     }
 
     // Chain: keep resolving while new matches form
     while (matches.length > 0) {
+      this.processBombSpawns(matches);
       this.markMatches(matches);
+      const chainDetonated = this.detonateBombs();
       fillResult = resolveFill(this.grid, randomColor);
       const nextMatches = detectMatches(this.grid);
-      steps.push({ matches, fillResult });
+      steps.push({ matches: [...matches, ...chainDetonated], fillResult });
       matches = nextMatches;
     }
 
     return steps;
+  }
+
+  /** For FIVE-type matches (5+ straight line), convert center tile to bomb. */
+  private processBombSpawns(matches: MatchGroup[]): void {
+    for (const match of matches) {
+      if (match.type === MatchType.FIVE && match.tiles.length >= 5) {
+        // Sort tiles by position to find center
+        const sorted = [...match.tiles].sort((a, b) =>
+          a.row !== b.row ? a.row - b.row : a.col - b.col,
+        );
+        const centerTile = sorted[Math.floor(sorted.length / 2)];
+
+        // Don't overwrite existing bomb
+        if (centerTile.special === 'bomb') continue;
+
+        // Convert center to bomb — unmark so it isn't removed
+        centerTile.matched = false;
+        centerTile.special = 'bomb';
+      }
+    }
+  }
+
+  /** Detonate all matched bomb tiles: mark 3×3 area as matched.
+   *  Returns extra match groups for the detonated tiles (grouped by color). */
+  private detonateBombs(): MatchGroup[] {
+    const allDetonated: TileData[] = [];
+    let changed = true;
+
+    while (changed) {
+      changed = false;
+      for (let r = 0; r < BOARD_ROWS; r++) {
+        for (let c = 0; c < BOARD_COLS; c++) {
+          const tile = this.grid[r][c];
+          if (tile && tile.matched && tile.special === 'bomb') {
+            tile.special = undefined; // consumed
+            for (let dr = -1; dr <= 1; dr++) {
+              for (let dc = -1; dc <= 1; dc++) {
+                const nr = r + dr;
+                const nc = c + dc;
+                if (nr >= 0 && nr < BOARD_ROWS && nc >= 0 && nc < BOARD_COLS) {
+                  const neighbor = this.grid[nr][nc];
+                  if (neighbor && !neighbor.matched) {
+                    neighbor.matched = true;
+                    allDetonated.push(neighbor);
+                    changed = true;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if (allDetonated.length === 0) return [];
+
+    // Group detonated tiles by color as match groups
+    const byColor = new Map<GemColor, TileData[]>();
+    for (const t of allDetonated) {
+      const arr = byColor.get(t.color) ?? [];
+      arr.push(t);
+      byColor.set(t.color, arr);
+    }
+
+    const groups: MatchGroup[] = [];
+    for (const [color, tiles] of byColor) {
+      groups.push({ tiles, color, type: MatchType.THREE });
+    }
+
+    return groups;
   }
 
   /** Check if any valid move exists. */

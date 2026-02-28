@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.11.0] - 2026-02-28
+### Added
+- L/T 型配對範圍攻擊 (AoE)：L 型或 T 型配對時，對應英雄攻擊命中所有存活敵人
+- AttackResult 新增 `isAoE` 欄位，BattleScene 顯示 "AOE!" 橙色浮動文字
+- 炸彈寶石系統：5 連配對消除後，在配對中心生成炸彈寶石（脈衝光暈視覺）
+- 炸彈寶石引爆：炸彈被包含在配對中時，摧毀周圍 3×3 區域所有寶石
+- 炸彈鏈爆：引爆範圍內的另一顆炸彈會連鎖引爆
+- TileData 新增 `special?: 'bomb'` 欄位
+- Boss 狂暴機制：Boss HP 低於 50% 時進入狂暴（攻擊力 ×1.5、倒數計時 -1）
+- Boss 範圍攻擊：Boss 攻擊時，主目標 100% 傷害 + 隨機隊友 50% 傷害
+- BattleEnemy 新增 `enraged` 欄位，EnemyRenderer 狂暴紅色 tint + 震動動畫
+- BattleScene 監聽 `bossEnrage` 事件，顯示 "ENRAGED!" 紅色浮動文字
+- 單元測試新增：BattleManager AoE(5)、BossMechanics(7)、BombGem(9)
+- E2E 測試新增：aoe-attack.spec.ts、boss-mechanics.spec.ts、bomb-gem.spec.ts
+
+### Changed
+- Board.resolveChain() 新增 `initialMatches` 參數，支援炸彈生成邏輯
+- BattleScene.animateHeroAttacks() 重構，AoE 攻擊同時命中所有敵人
+- BattleScene.onChainTimerExpired() 傳遞 pendingMatches 至 resolveChain
+
 ## [0.10.0] - 2026-02-28
 ### Added
 - 英雄升級系統：等級(1~10)、EXP 累積、金幣消耗升級

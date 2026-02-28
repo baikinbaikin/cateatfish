@@ -46,7 +46,41 @@ export class BoardRenderer {
     sprite.setData('tileId', tile.id);
     this.container.add(sprite);
     this.spriteMap.set(tile.id, sprite);
+
+    if (tile.special === 'bomb') {
+      this.addBombPulse(sprite);
+    }
+
     return sprite;
+  }
+
+  /** Add pulsing glow animation to a bomb sprite. */
+  private addBombPulse(sprite: Phaser.GameObjects.Sprite): void {
+    if (sprite.getData('isBomb')) return;
+    sprite.setData('isBomb', true);
+    this.scene.tweens.add({
+      targets: sprite,
+      alpha: { from: 1, to: 0.6 },
+      scaleX: { from: sprite.scaleX, to: sprite.scaleX * 1.15 },
+      scaleY: { from: sprite.scaleY, to: sprite.scaleY * 1.15 },
+      duration: 500,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+  }
+
+  /** Scan board for bomb tiles and add pulse effect to their sprites. */
+  updateBombVisuals(): void {
+    for (let r = 0; r < BOARD_ROWS; r++) {
+      for (let c = 0; c < BOARD_COLS; c++) {
+        const tile = this.board.getTile(r, c);
+        if (tile && tile.special === 'bomb') {
+          const sprite = this.spriteMap.get(tile.id);
+          if (sprite) this.addBombPulse(sprite);
+        }
+      }
+    }
   }
 
   tileToScreen(row: number, col: number): { x: number; y: number } {
@@ -157,6 +191,9 @@ export class BoardRenderer {
         await this.animateDestroy(step.matches);
       }
     }
+
+    // Update bomb visuals for any newly spawned bombs
+    this.updateBombVisuals();
   }
 
   private clearSprites(): void {

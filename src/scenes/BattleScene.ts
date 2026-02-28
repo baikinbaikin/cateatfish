@@ -248,6 +248,28 @@ export class BattleScene extends Phaser.Scene {
       this.enemyRenderer.createEnemies(this.battleManager.enemies);
       this.updateWaveText();
     });
+
+    EventBus.on('bossEnrage', async (data: { enemyId: string }) => {
+      // "ENRAGED!" floating text
+      const enrageText = this.add.text(GAME_WIDTH / 2, 170, 'ENRAGED!', {
+        fontSize: '16px',
+        color: '#ff0000',
+        fontFamily: 'monospace',
+        fontStyle: 'bold',
+        stroke: '#000000',
+        strokeThickness: 3,
+      }).setOrigin(0.5);
+
+      this.tweens.add({
+        targets: enrageText,
+        y: enrageText.y - 25,
+        alpha: 0,
+        duration: 1500,
+        onComplete: () => enrageText.destroy(),
+      });
+
+      await this.enemyRenderer.animateEnrage(data.enemyId);
+    });
   }
 
   private updateWaveText(): void {
@@ -468,8 +490,8 @@ export class BattleScene extends Phaser.Scene {
     const allMatches = [...this.pendingMatches];
     this.pendingMatches = [];
 
-    // Resolve chain
-    const chainSteps = this.board.resolveChain();
+    // Resolve chain (pass initial matches for bomb spawning)
+    const chainSteps = this.board.resolveChain(undefined, allMatches);
     await this.boardRenderer.animateFullResolve(allMatches, chainSteps);
 
     for (const step of chainSteps) {
@@ -548,72 +570,146 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private async animateHeroAttacks(results: AttackResult[]): Promise<void> {
-    for (const result of results) {
-      AudioManager.playSFX('hero_attack');
-      await this.heroRenderer.animateAttack(result.heroId);
-      await this.enemyRenderer.animateHit(result.targetId);
+    // Group AoE attacks by hero to animate them simultaneously
+    const processed = new Set<string>();
+    let i = 0;
 
-      const enemyPos = this.enemyRenderer.getEnemyPosition(result.targetId);
-      if (enemyPos) {
-        let color = '#ffffff';
-        if (result.isCrit) color = '#ffcc00';
-        if (result.isAdvantage) color = '#ff6600';
-        if (result.isDisadvantage) color = '#6699ff';
+    while (i < results.length) {
+      const result = results[i];
 
-        showDamageNumber(this, enemyPos.x, enemyPos.y, result.damage, {
-          color,
-          isAdvantage: result.isAdvantage,
-          isCrit: result.isCrit,
+      // Check if this is an AoE attack (multiple results for same hero)
+      if (result.isAoE && !processed.has(result.heroId)) {
+        processed.add(result.heroId);
+        const aoeBatch = results.filter((r) => r.heroId === result.heroId);
+
+        AudioManager.playSFX('hero_attack');
+        await this.heroRenderer.animateAttack(result.heroId);
+
+        // Show "AOE!" text
+        const aoeLabel = this.add.text(GAME_WIDTH / 2, 190, 'AOE!', {
+          fontSize: '14px',
+          color: '#ff8800',
+          fontFamily: 'monospace',
+          fontStyle: 'bold',
+          stroke: '#000000',
+          strokeThickness: 3,
+        }).setOrigin(0.5);
+
+        this.tweens.add({
+          targets: aoeLabel,
+          y: aoeLabel.y - 20,
+          alpha: 0,
+          duration: 1000,
+          onComplete: () => aoeLabel.destroy(),
         });
 
-        // "CRITICAL!" text
-        if (result.isCrit) {
-          const critText = this.add.text(enemyPos.x, enemyPos.y - 30, 'CRITICAL!', {
-            fontSize: '10px',
-            color: '#ffcc00',
-            fontFamily: 'monospace',
-            fontStyle: 'bold',
-            stroke: '#000000',
-            strokeThickness: 2,
-          }).setOrigin(0.5);
+        // Hit all enemies simultaneously
+        const hitPromises: Promise<void>[] = [];
+        for (const aoeResult of aoeBatch) {
+          hitPromises.push(this.enemyRenderer.animateHit(aoeResult.targetId));
 
-          this.tweens.add({
-            targets: critText,
-            y: critText.y - 20,
-            alpha: 0,
-            duration: 1000,
-            onComplete: () => critText.destroy(),
-          });
+          const enemyPos = this.enemyRenderer.getEnemyPosition(aoeResult.targetId);
+          if (enemyPos) {
+            let color = '#ffffff';
+            if (aoeResult.isCrit) color = '#ffcc00';
+            if (aoeResult.isAdvantage) color = '#ff6600';
+            if (aoeResult.isDisadvantage) color = '#6699ff';
+
+            showDamageNumber(this, enemyPos.x, enemyPos.y, aoeResult.damage, {
+              color,
+              isAdvantage: aoeResult.isAdvantage,
+              isCrit: aoeResult.isCrit,
+            });
+          }
+        }
+        await Promise.all(hitPromises);
+
+        // Handle kills
+        for (const aoeResult of aoeBatch) {
+          if (aoeResult.targetKilled) {
+            AudioManager.playSFX('enemy_defeat');
+            await this.enemyRenderer.animateDeath(aoeResult.targetId);
+          }
         }
 
-        // "SUPER EFFECTIVE!" text
-        if (result.isAdvantage) {
-          const seText = this.add.text(enemyPos.x, enemyPos.y - 20, 'SUPER EFFECTIVE!', {
-            fontSize: '10px',
-            color: '#ff8800',
-            fontFamily: 'monospace',
-            fontStyle: 'bold',
-            stroke: '#000000',
-            strokeThickness: 2,
-          }).setOrigin(0.5);
+        this.enemyRenderer.updateAll(this.battleManager.enemies);
+        await this.delay(300);
 
-          this.tweens.add({
-            targets: seText,
-            y: seText.y - 20,
-            alpha: 0,
-            duration: 1000,
-            onComplete: () => seText.destroy(),
+        // Skip remaining results for this hero (already processed)
+        i += aoeBatch.length;
+        continue;
+      }
+
+      // Non-AoE: single target attack (original logic)
+      if (!processed.has(result.heroId + result.targetId)) {
+        AudioManager.playSFX('hero_attack');
+        await this.heroRenderer.animateAttack(result.heroId);
+        await this.enemyRenderer.animateHit(result.targetId);
+
+        const enemyPos = this.enemyRenderer.getEnemyPosition(result.targetId);
+        if (enemyPos) {
+          let color = '#ffffff';
+          if (result.isCrit) color = '#ffcc00';
+          if (result.isAdvantage) color = '#ff6600';
+          if (result.isDisadvantage) color = '#6699ff';
+
+          showDamageNumber(this, enemyPos.x, enemyPos.y, result.damage, {
+            color,
+            isAdvantage: result.isAdvantage,
+            isCrit: result.isCrit,
           });
+
+          // "CRITICAL!" text
+          if (result.isCrit) {
+            const critText = this.add.text(enemyPos.x, enemyPos.y - 30, 'CRITICAL!', {
+              fontSize: '10px',
+              color: '#ffcc00',
+              fontFamily: 'monospace',
+              fontStyle: 'bold',
+              stroke: '#000000',
+              strokeThickness: 2,
+            }).setOrigin(0.5);
+
+            this.tweens.add({
+              targets: critText,
+              y: critText.y - 20,
+              alpha: 0,
+              duration: 1000,
+              onComplete: () => critText.destroy(),
+            });
+          }
+
+          // "SUPER EFFECTIVE!" text
+          if (result.isAdvantage) {
+            const seText = this.add.text(enemyPos.x, enemyPos.y - 20, 'SUPER EFFECTIVE!', {
+              fontSize: '10px',
+              color: '#ff8800',
+              fontFamily: 'monospace',
+              fontStyle: 'bold',
+              stroke: '#000000',
+              strokeThickness: 2,
+            }).setOrigin(0.5);
+
+            this.tweens.add({
+              targets: seText,
+              y: seText.y - 20,
+              alpha: 0,
+              duration: 1000,
+              onComplete: () => seText.destroy(),
+            });
+          }
         }
+
+        if (result.targetKilled) {
+          AudioManager.playSFX('enemy_defeat');
+          await this.enemyRenderer.animateDeath(result.targetId);
+        }
+
+        this.enemyRenderer.updateAll(this.battleManager.enemies);
+        await this.delay(200);
       }
 
-      if (result.targetKilled) {
-        AudioManager.playSFX('enemy_defeat');
-        await this.enemyRenderer.animateDeath(result.targetId);
-      }
-
-      this.enemyRenderer.updateAll(this.battleManager.enemies);
-      await this.delay(200);
+      i++;
     }
   }
 

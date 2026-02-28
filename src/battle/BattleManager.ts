@@ -1,5 +1,5 @@
 import { GemColor, DIAGONAL_ENEMY_MULTIPLIER } from '../constants';
-import { MatchGroup } from '../match3/MatchDetector';
+import { MatchGroup, MatchType } from '../match3/MatchDetector';
 import { ChainStep } from '../match3/Board';
 import { calculateDamage } from './DamageCalculator';
 import { decrementCountdowns, getAttackingEnemies, resetCountdown } from './EnemyAI';
@@ -28,6 +28,7 @@ export interface BattleEnemy {
   countdown: number;
   maxCountdown: number;
   isBoss: boolean;
+  enraged: boolean;
 }
 
 export type BattleState = 'INIT' | 'PLAYER' | 'RESOLVE' | 'ATTACK' | 'ENEMY' | 'CHECK' | 'WIN' | 'LOSE';
@@ -46,6 +47,7 @@ export interface AttackResult {
   isCrit: boolean;
   isAdvantage: boolean;
   isDisadvantage: boolean;
+  isAoE: boolean;
   targetKilled: boolean;
 }
 
@@ -157,6 +159,7 @@ export class BattleManager {
         countdown: def.countdown,
         maxCountdown: def.countdown,
         isBoss: def.isBoss ?? false,
+        enraged: false,
       };
     });
 
@@ -172,17 +175,25 @@ export class BattleManager {
     this._state = 'RESOLVE';
     EventBus.emit('battleStateChange', this._state);
 
-    // Group matches by color
+    // Group matches by color + track AoE (L/T shape)
     const colorCounts = new Map<GemColor, number>();
-    for (const match of data.matches) {
+    const colorHasAoE = new Map<GemColor, boolean>();
+
+    const processMatch = (match: MatchGroup) => {
       const prev = colorCounts.get(match.color) ?? 0;
       colorCounts.set(match.color, prev + match.tiles.length);
+      if (match.type === MatchType.L_SHAPE || match.type === MatchType.T_SHAPE) {
+        colorHasAoE.set(match.color, true);
+      }
+    };
+
+    for (const match of data.matches) {
+      processMatch(match);
     }
     // Also count chain matches
     for (const step of data.chainSteps) {
       for (const match of step.matches) {
-        const prev = colorCounts.get(match.color) ?? 0;
-        colorCounts.set(match.color, prev + match.tiles.length);
+        processMatch(match);
       }
     }
 
@@ -195,38 +206,42 @@ export class BattleManager {
       const gemCount = colorCounts.get(hero.color) ?? 0;
       if (gemCount < 3) continue;
 
-      // Find target (first alive enemy)
-      const target = this.aliveEnemies[0];
-      if (!target) break;
+      const isAoE = colorHasAoE.get(hero.color) ?? false;
 
-      // Crit roll
+      // Crit roll (one roll per hero, applies to all targets)
       const isCrit = Math.random() < hero.critRate;
       const critMultiplier = isCrit ? hero.critMultiplier : 1.0;
 
-      const dmgResult = calculateDamage({
-        heroAttack: hero.attack,
-        gemCount,
-        comboMultiplier: data.comboMultiplier,
-        critMultiplier,
-        attackColor: hero.color,
-        defenseColor: target.color,
-        leaderBonus: this.getLeaderBonus(hero.color),
-      });
+      // Determine targets: AoE → all alive enemies, otherwise → first alive
+      const targets = isAoE ? [...this.aliveEnemies] : [this.aliveEnemies[0]].filter(Boolean);
 
-      target.hp = Math.max(0, target.hp - dmgResult.finalDamage);
+      for (const target of targets) {
+        const dmgResult = calculateDamage({
+          heroAttack: hero.attack,
+          gemCount,
+          comboMultiplier: data.comboMultiplier,
+          critMultiplier,
+          attackColor: hero.color,
+          defenseColor: target.color,
+          leaderBonus: this.getLeaderBonus(hero.color),
+        });
 
-      const result: AttackResult = {
-        heroId: hero.id,
-        targetId: target.id,
-        damage: dmgResult.finalDamage,
-        isCrit: dmgResult.isCrit,
-        isAdvantage: dmgResult.isAdvantage,
-        isDisadvantage: dmgResult.isDisadvantage,
-        targetKilled: target.hp <= 0,
-      };
+        target.hp = Math.max(0, target.hp - dmgResult.finalDamage);
 
-      results.push(result);
-      EventBus.emit('heroAttack', result);
+        const result: AttackResult = {
+          heroId: hero.id,
+          targetId: target.id,
+          damage: dmgResult.finalDamage,
+          isCrit: dmgResult.isCrit,
+          isAdvantage: dmgResult.isAdvantage,
+          isDisadvantage: dmgResult.isDisadvantage,
+          isAoE,
+          targetKilled: target.hp <= 0,
+        };
+
+        results.push(result);
+        EventBus.emit('heroAttack', result);
+      }
     }
 
     // Handle heart gems (healing)
@@ -240,6 +255,16 @@ export class BattleManager {
       }
       heal = { amount: healAmount, gemCount: heartGems };
       EventBus.emit('partyHeal', heal);
+    }
+
+    // Boss enrage check: if HP < 50% and not already enraged
+    for (const enemy of this._enemies) {
+      if (enemy.isBoss && !enemy.enraged && enemy.hp > 0 && enemy.hp < enemy.maxHp * 0.5) {
+        enemy.enraged = true;
+        enemy.attack = Math.round(enemy.attack * 1.5);
+        enemy.maxCountdown = Math.max(1, enemy.maxCountdown - 1);
+        EventBus.emit('bossEnrage', { enemyId: enemy.id });
+      }
     }
 
     return { attacks: results, heal };
@@ -291,6 +316,27 @@ export class BattleManager {
 
       results.push(result);
       EventBus.emit('enemyAttack', result);
+
+      // Boss splash damage: 50% to a different random hero
+      if (enemy.isBoss) {
+        const splashCandidates = this.aliveHeroes.filter((h) => h.id !== target.id);
+        if (splashCandidates.length > 0) {
+          const splashTarget = splashCandidates[Math.floor(Math.random() * splashCandidates.length)];
+          const splashDmg = Math.round(enemy.attack * 0.5);
+          splashTarget.hp = Math.max(0, splashTarget.hp - splashDmg);
+
+          const splashResult: EnemyAttackResult = {
+            enemyId: enemy.id,
+            targetId: splashTarget.id,
+            damage: splashDmg,
+            targetKilled: splashTarget.hp <= 0,
+          };
+
+          results.push(splashResult);
+          EventBus.emit('enemyAttack', splashResult);
+        }
+      }
+
       resetCountdown(enemy);
     }
 

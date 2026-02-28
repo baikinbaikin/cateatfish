@@ -6,6 +6,7 @@ export interface TileData {
   col: number;
   matched: boolean;
   id: number;
+  special?: 'bomb';
 }
 
 let nextTileId = 0;

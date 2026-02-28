@@ -3,6 +3,7 @@ import { BattleManager, BattleHero } from '../BattleManager';
 import { LevelDef } from '../WaveManager';
 import { GemColor, CRIT_RATE_BASE, CRIT_MULTIPLIER_DEFAULT } from '../../constants';
 import { HeroDef, HeroRarity, HeroClass } from '../../data/HeroDatabase';
+import { MatchType } from '../../match3/MatchDetector';
 
 const testLevel: LevelDef = {
   id: 1,
@@ -325,5 +326,201 @@ describe('BattleManager', () => {
     // HP should remain unchanged (not multiplied by 1.3)
     expect(bmCheck.heroes[0].maxHp).toBe(500);
     expect(bmCheck.heroes[0].hp).toBe(500);
+  });
+});
+
+// ─── L/T AoE Attack Tests ───────────────────────────────────────
+const multiEnemyLevel: LevelDef = {
+  id: 99,
+  name: 'Multi-enemy Test',
+  timeLimitSec: 120,
+  waves: [
+    {
+      enemies: [
+        { id: 'enemy_1', name: 'Green Slime', hp: 500, attack: 50, color: GemColor.GREEN, countdown: 3 },
+        { id: 'enemy_2', name: 'Blue Slime', hp: 500, attack: 50, color: GemColor.BLUE, countdown: 3 },
+        { id: 'enemy_3', name: 'Red Wolf', hp: 500, attack: 50, color: GemColor.RED, countdown: 3 },
+      ],
+    },
+  ],
+};
+
+describe('BattleManager — L/T AoE attack', () => {
+  it('L_SHAPE match should damage ALL alive enemies', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.99); // no crit
+    const heroes = testHeroes.map((h) => ({ ...h }));
+    const bm = new BattleManager(multiEnemyLevel, heroes);
+    bm.start();
+
+    const result = bm.resolveMatches({
+      matches: [
+        {
+          tiles: [{ id: 0 }, { id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }] as any,
+          color: GemColor.RED,
+          type: MatchType.L_SHAPE,
+        },
+      ],
+      chainSteps: [],
+      comboMultiplier: 1.0,
+      comboCount: 1,
+    });
+
+    // hero_1 (RED) should attack all 3 enemies
+    const redAttacks = result.attacks.filter((a) => a.heroId === 'hero_1');
+    expect(redAttacks.length).toBe(3);
+
+    // Each attack should be marked as AoE
+    for (const atk of redAttacks) {
+      expect(atk.isAoE).toBe(true);
+    }
+
+    // All 3 enemies should have taken damage
+    for (const enemy of bm.enemies) {
+      expect(enemy.hp).toBeLessThan(500);
+    }
+
+    vi.restoreAllMocks();
+  });
+
+  it('T_SHAPE match should also damage ALL alive enemies', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    const heroes = testHeroes.map((h) => ({ ...h }));
+    const bm = new BattleManager(multiEnemyLevel, heroes);
+    bm.start();
+
+    const result = bm.resolveMatches({
+      matches: [
+        {
+          tiles: [{ id: 0 }, { id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }, { id: 5 }, { id: 6 }] as any,
+          color: GemColor.RED,
+          type: MatchType.T_SHAPE,
+        },
+      ],
+      chainSteps: [],
+      comboMultiplier: 1.0,
+      comboCount: 1,
+    });
+
+    const redAttacks = result.attacks.filter((a) => a.heroId === 'hero_1');
+    expect(redAttacks.length).toBe(3);
+    for (const atk of redAttacks) {
+      expect(atk.isAoE).toBe(true);
+    }
+
+    vi.restoreAllMocks();
+  });
+
+  it('THREE match should only damage first alive enemy (no AoE)', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    const heroes = testHeroes.map((h) => ({ ...h }));
+    const bm = new BattleManager(multiEnemyLevel, heroes);
+    bm.start();
+
+    const result = bm.resolveMatches({
+      matches: [
+        {
+          tiles: [{ id: 0 }, { id: 1 }, { id: 2 }] as any,
+          color: GemColor.RED,
+          type: MatchType.THREE,
+        },
+      ],
+      chainSteps: [],
+      comboMultiplier: 1.0,
+      comboCount: 1,
+    });
+
+    const redAttacks = result.attacks.filter((a) => a.heroId === 'hero_1');
+    expect(redAttacks.length).toBe(1);
+    expect(redAttacks[0].isAoE).toBe(false);
+
+    // Only first enemy should take damage
+    expect(bm.enemies[0].hp).toBeLessThan(500);
+    expect(bm.enemies[1].hp).toBe(500);
+    expect(bm.enemies[2].hp).toBe(500);
+
+    vi.restoreAllMocks();
+  });
+
+  it('AoE should apply element advantage per enemy independently', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    const heroes = [
+      { id: 'hero_1', name: 'Fire', color: GemColor.RED, hp: 500, maxHp: 500, attack: 100, critRate: 0, critMultiplier: 1.5 },
+    ];
+    const bm = new BattleManager(multiEnemyLevel, heroes);
+    bm.start();
+
+    const result = bm.resolveMatches({
+      matches: [
+        {
+          tiles: [{ id: 0 }, { id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }] as any,
+          color: GemColor.RED,
+          type: MatchType.L_SHAPE,
+        },
+      ],
+      chainSteps: [],
+      comboMultiplier: 1.0,
+      comboCount: 1,
+    });
+
+    const attacks = result.attacks;
+    expect(attacks.length).toBe(3);
+
+    // RED vs GREEN → advantage (1.5x) → 100 * 2.0 * 1.5 = 300
+    const vsGreen = attacks.find((a) => a.targetId === bm.enemies[0].id)!;
+    expect(vsGreen.isAdvantage).toBe(true);
+    expect(vsGreen.damage).toBe(300);
+
+    // RED vs BLUE → disadvantage (0.75x) → 100 * 2.0 * 0.75 = 150
+    const vsBlue = attacks.find((a) => a.targetId === bm.enemies[1].id)!;
+    expect(vsBlue.isDisadvantage).toBe(true);
+    expect(vsBlue.damage).toBe(150);
+
+    // RED vs RED → neutral (1.0x) → 100 * 2.0 * 1.0 = 200
+    const vsRed = attacks.find((a) => a.targetId === bm.enemies[2].id)!;
+    expect(vsRed.isAdvantage).toBe(false);
+    expect(vsRed.isDisadvantage).toBe(false);
+    expect(vsRed.damage).toBe(200);
+
+    vi.restoreAllMocks();
+  });
+
+  it('AoE in chainSteps should also trigger range attack', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    const heroes = testHeroes.map((h) => ({ ...h }));
+    const bm = new BattleManager(multiEnemyLevel, heroes);
+    bm.start();
+
+    const result = bm.resolveMatches({
+      matches: [
+        {
+          tiles: [{ id: 0 }, { id: 1 }, { id: 2 }] as any,
+          color: GemColor.RED,
+          type: MatchType.THREE,
+        },
+      ],
+      chainSteps: [
+        {
+          matches: [
+            {
+              tiles: [{ id: 10 }, { id: 11 }, { id: 12 }, { id: 13 }, { id: 14 }] as any,
+              color: GemColor.RED,
+              type: MatchType.L_SHAPE,
+            },
+          ],
+          fillResult: { drops: [], newTiles: [] },
+        },
+      ],
+      comboMultiplier: 1.0,
+      comboCount: 2,
+    });
+
+    // Chain had L_SHAPE for RED → hero_1 should AoE all enemies
+    const redAttacks = result.attacks.filter((a) => a.heroId === 'hero_1');
+    expect(redAttacks.length).toBe(3);
+    for (const atk of redAttacks) {
+      expect(atk.isAoE).toBe(true);
+    }
+
+    vi.restoreAllMocks();
   });
 });

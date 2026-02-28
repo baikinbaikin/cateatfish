@@ -74,11 +74,37 @@ export class EnemyRenderer {
     display.healthBar.update(enemy.hp, enemy.maxHp);
     display.countdownBadge.update(enemy.countdown);
 
+    // Enraged boss: red tint
+    if (enemy.enraged && enemy.hp > 0) {
+      display.sprite.setFillStyle(0xcc0000);
+    }
+
     // Fade out dead enemies
     if (enemy.hp <= 0) {
       display.sprite.setAlpha(0.3);
       display.nameText.setAlpha(0.3);
     }
+  }
+
+  async animateEnrage(enemyId: string): Promise<void> {
+    const display = this.displays.get(enemyId);
+    if (!display) return;
+
+    // Red tint + scale pulse
+    display.sprite.setFillStyle(0xcc0000);
+
+    return new Promise((resolve) => {
+      this.scene.tweens.add({
+        targets: display.sprite,
+        scaleX: 1.5,
+        scaleY: 1.5,
+        duration: 200,
+        yoyo: true,
+        repeat: 1,
+        ease: 'Sine.easeInOut',
+        onComplete: () => resolve(),
+      });
+    });
   }
 
   updateAll(enemies: BattleEnemy[]): void {
