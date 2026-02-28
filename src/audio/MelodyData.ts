@@ -4,94 +4,91 @@
  */
 import { NoteEvent } from './SynthEngine';
 
-// Note frequency helpers (octave 4 & 5)
-const C4 = 261.63, D4 = 293.66, E4 = 329.63, F4 = 349.23, G4 = 392.00;
-const A4 = 440.00, B4 = 493.88;
+// Note frequency helpers (octave 3, 4 & 5)
+const C3 = 130.81, D3 = 146.83, E3 = 164.81, G3 = 196.00;
+const A3 = 220.00;
+const C4 = 261.63, D4 = 293.66, E4 = 329.63, G4 = 392.00;
+const A4 = 440.00;
 const C5 = 523.25, D5 = 587.33, E5 = 659.25;
 const REST = 0;
 
-// Minor scale notes
-const A3 = 220.00, B3 = 246.94, C3 = 130.81, D3 = 146.83, E3 = 164.81;
-const F3 = 174.61, G3 = 196.00;
-const Eb4 = 311.13;
+const tri: OscillatorType = 'triangle';
 
-const sq: OscillatorType = 'square';
-
-function n(freq: number, duration: number, type: OscillatorType = sq): NoteEvent {
+function n(freq: number, duration: number, type: OscillatorType = tri): NoteEvent {
   return { freq, duration, type };
 }
 
 /**
- * Menu BGM — Bright C major folk melody, ~4 seconds loop
+ * Menu BGM — Cute pentatonic (C D E G A) bouncy melody, ~4 seconds loop
  */
 export const MELODY_MENU: NoteEvent[] = [
-  // Phrase 1: C E G E (up)
-  n(C4, 0.25), n(E4, 0.25), n(G4, 0.25), n(E4, 0.25),
-  // Phrase 2: F A G rest
-  n(F4, 0.25), n(A4, 0.25), n(G4, 0.375), n(REST, 0.125),
-  // Phrase 3: A G F E (descend)
-  n(A4, 0.25), n(G4, 0.25), n(F4, 0.25), n(E4, 0.25),
-  // Phrase 4: D E C rest
-  n(D4, 0.25), n(E4, 0.25), n(C4, 0.375), n(REST, 0.125),
+  // Phrase 1: bouncy C D E G (pentatonic up)
+  n(C4, 0.2), n(D4, 0.15), n(E4, 0.2), n(G4, 0.15),
+  // Phrase 2: playful hop
+  n(A4, 0.15), n(G4, 0.15), n(E4, 0.3), n(REST, 0.1),
+  // Phrase 3: descend with bounce
+  n(A4, 0.15), n(G4, 0.2), n(E4, 0.15), n(D4, 0.2),
+  // Phrase 4: resolve with hop
+  n(C4, 0.2), n(D4, 0.15), n(C4, 0.3), n(REST, 0.15),
 ];
 
 /**
- * Menu BGM bass line — low octave root notes
+ * Menu BGM bass line — bouncy low root notes
  */
 export const MELODY_MENU_BASS: NoteEvent[] = [
-  n(C3, 0.5, 'triangle'), n(C3, 0.5, 'triangle'),
-  n(F3, 0.5, 'triangle'), n(G3, 0.5, 'triangle'),
-  n(A3, 0.5, 'triangle'), n(F3, 0.5, 'triangle'),
-  n(G3, 0.5, 'triangle'), n(C3, 0.5, 'triangle'),
+  n(C3, 0.35, 'triangle'), n(REST, 0.15), n(C3, 0.35, 'triangle'), n(REST, 0.15),
+  n(A3, 0.35, 'triangle'), n(REST, 0.15), n(G3, 0.35, 'triangle'), n(REST, 0.15),
+  n(A3, 0.35, 'triangle'), n(REST, 0.15), n(E3, 0.35, 'triangle'), n(REST, 0.15),
+  n(G3, 0.35, 'triangle'), n(REST, 0.15), n(C3, 0.35, 'triangle'), n(REST, 0.15),
 ];
 
 /**
- * Battle BGM — Tense A minor, faster BPM, ~3 seconds loop
+ * Battle BGM — Energetic pentatonic, triangle wave, ~3 seconds loop
  */
 export const MELODY_BATTLE: NoteEvent[] = [
-  // Phrase 1: Am drive
-  n(A4, 0.15), n(C5, 0.15), n(E5, 0.15), n(C5, 0.15),
-  // Phrase 2: tension build
-  n(D5, 0.15), n(C5, 0.15), n(B4, 0.15), n(A4, 0.15),
-  // Phrase 3: climb
-  n(A4, 0.15), n(B4, 0.15), n(C5, 0.15), n(D5, 0.15),
-  // Phrase 4: resolve down
-  n(E5, 0.15), n(D5, 0.15), n(C5, 0.15), n(REST, 0.15),
-  // Phrase 5: repeat with variation
-  n(A4, 0.15), n(C5, 0.15), n(E5, 0.3),
-  n(D5, 0.15), n(C5, 0.15), n(A4, 0.3),
+  // Phrase 1: energetic climb
+  n(A4, 0.12), n(C5, 0.12), n(D5, 0.12), n(E5, 0.12),
+  // Phrase 2: playful bounce
+  n(D5, 0.12), n(E5, 0.12), n(C5, 0.12), n(A4, 0.12),
+  // Phrase 3: rising action
+  n(C5, 0.12), n(D5, 0.12), n(E5, 0.12), n(G4, 0.12),
+  // Phrase 4: resolve
+  n(A4, 0.12), n(D5, 0.12), n(C5, 0.12), n(REST, 0.12),
+  // Phrase 5: variation
+  n(A4, 0.12), n(C5, 0.12), n(E5, 0.24),
+  n(D5, 0.12), n(C5, 0.12), n(A4, 0.24),
 ];
 
 /**
- * Battle BGM bass line — pulsing minor root
+ * Battle BGM bass line — bouncy pulse
  */
 export const MELODY_BATTLE_BASS: NoteEvent[] = [
-  n(A3, 0.3, 'triangle'), n(A3, 0.3, 'triangle'),
-  n(D3, 0.3, 'triangle'), n(E3, 0.3, 'triangle'),
-  n(A3, 0.3, 'triangle'), n(D3, 0.3, 'triangle'),
-  n(E3, 0.3, 'triangle'), n(A3, 0.3, 'triangle'),
-  n(A3, 0.3, 'triangle'), n(A3, 0.6, 'triangle'),
-  n(D3, 0.3, 'triangle'), n(A3, 0.6, 'triangle'),
+  n(A3, 0.24, 'triangle'), n(REST, 0.24),
+  n(D3, 0.24, 'triangle'), n(E3, 0.24, 'triangle'),
+  n(A3, 0.24, 'triangle'), n(REST, 0.24),
+  n(E3, 0.24, 'triangle'), n(A3, 0.24, 'triangle'),
+  n(A3, 0.24, 'triangle'), n(A3, 0.48, 'triangle'),
+  n(D3, 0.24, 'triangle'), n(A3, 0.48, 'triangle'),
 ];
 
 /**
- * Victory fanfare — ascending C major arpeggio, ~2 seconds, no loop
+ * Victory fanfare — cheerful ascending with cute ending, ~2 seconds
  */
 export const MELODY_VICTORY: NoteEvent[] = [
-  n(C4, 0.15), n(E4, 0.15), n(G4, 0.15),
-  n(C5, 0.2), n(E5, 0.2),
-  n(G4, 0.15), n(C5, 0.3),
-  n(E5, 0.5),
+  n(C4, 0.12), n(E4, 0.12), n(G4, 0.12),
+  n(C5, 0.15), n(E5, 0.15),
+  n(G4, 0.12), n(C5, 0.2),
+  n(E5, 0.15), n(G4, 0.1), n(C5, 0.4),
 ];
 
 /**
- * Defeat jingle — descending minor, ~2 seconds, no loop
+ * Defeat jingle — gentle descending "aww", ~2 seconds
  */
 export const MELODY_DEFEAT: NoteEvent[] = [
-  n(E4, 0.2), n(Eb4, 0.2), n(D4, 0.2),
-  n(C4, 0.3),
-  n(B3, 0.2), n(A3, 0.5),
-  n(REST, 0.2),
+  n(E4, 0.25), n(D4, 0.25), n(C4, 0.25),
+  n(A3, 0.35),
+  n(G3, 0.3), n(REST, 0.1),
+  n(C3, 0.5),
 ];
 
 export type BgmTrack = 'menu' | 'battle' | 'victory' | 'defeat';

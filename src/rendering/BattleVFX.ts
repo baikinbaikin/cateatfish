@@ -117,9 +117,9 @@ export function spawnImpactFlash(scene: Phaser.Scene, x: number, y: number): voi
 // ── Heal Ring ──
 
 export function animateHealRing(scene: Phaser.Scene, x: number, y: number): void {
-  const ring = scene.add.circle(x, y, 16, 0x2ecc71);
-  ring.setFillStyle(0x2ecc71, 0);
-  ring.setStrokeStyle(2, 0x2ecc71);
+  const ring = scene.add.circle(x, y, 16, 0xff99cc);
+  ring.setFillStyle(0xff99cc, 0);
+  ring.setStrokeStyle(2, 0xff99cc);
   ring.setAlpha(0.8);
 
   scene.tweens.add({
@@ -140,7 +140,7 @@ export function spawnHealParticles(scene: Phaser.Scene, x: number, y: number): v
     const offsetX = (Math.random() - 0.5) * 24;
     const size = 2 + Math.floor(Math.random() * 2);
     const isWhite = Math.random() > 0.5;
-    const color = isWhite ? 0xffffff : 0x2ecc71;
+    const color = isWhite ? 0xffffff : 0xff99cc;
     const px = scene.add.rectangle(x + offsetX, y, size, size, color);
     px.setAlpha(0.8);
 

@@ -27,7 +27,7 @@ export class MainCityScene extends Phaser.Scene {
     this.add.rectangle(180, 20, 360, 40, 0x111122);
     this.add.rectangle(180, 40, 360, 1, 0x333355);
 
-    this.add.text(16, 20, `金幣: ${GameState.gold}`, {
+    this.add.text(16, 20, `魚乾: ${GameState.gold}`, {
       fontSize: '11px',
       color: '#f1c40f',
       fontFamily: 'monospace',
@@ -49,14 +49,14 @@ export class MainCityScene extends Phaser.Scene {
 
   // === Zone B: Title + Deco (y=40~180) ===
   private createTitle(): void {
-    this.add.text(GAME_WIDTH / 2, 80, '配對之地', {
+    this.add.text(GAME_WIDTH / 2, 80, '喵咪配對樂', {
       fontSize: '32px',
       color: '#ffffff',
       fontFamily: 'monospace',
       fontStyle: 'bold',
     }).setOrigin(0.5);
 
-    this.add.text(GAME_WIDTH / 2, 110, '像素三消 RPG', {
+    this.add.text(GAME_WIDTH / 2, 110, '貓咪冒險三消', {
       fontSize: '12px',
       color: '#aaaaaa',
       fontFamily: 'monospace',
@@ -92,7 +92,7 @@ export class MainCityScene extends Phaser.Scene {
       .setStrokeStyle(1, 0x333355);
 
     // Header
-    this.add.text(20, 200, '我的隊伍', {
+    this.add.text(20, 200, '我的貓隊', {
       fontSize: '12px',
       color: '#cccccc',
       fontFamily: 'monospace',
@@ -216,13 +216,13 @@ export class MainCityScene extends Phaser.Scene {
     this.add.rectangle(GAME_WIDTH / 2, 480, 320, 110, 0x161622)
       .setStrokeStyle(1, 0x282840);
 
-    this.add.text(GAME_WIDTH / 2, 465, '— 中世紀商城 —', {
+    this.add.text(GAME_WIDTH / 2, 465, '— 喵咪商店 —', {
       fontSize: '11px',
       color: '#555566',
       fontFamily: 'monospace',
     }).setOrigin(0.5);
 
-    this.add.text(GAME_WIDTH / 2, 490, '即將在未來更新中推出', {
+    this.add.text(GAME_WIDTH / 2, 490, '即將開放喵！', {
       fontSize: '10px',
       color: '#444455',
       fontFamily: 'monospace',
@@ -236,7 +236,7 @@ export class MainCityScene extends Phaser.Scene {
 
     const buttons: { label: string; x: number; color: string; action: () => void }[] = [
       {
-        label: '英雄', x: 45, color: '#44ccff',
+        label: '夥伴', x: 45, color: '#44ccff',
         action: () => {
           this.cameras.main.fadeOut(300, 0, 0, 0);
           this.cameras.main.once('camerafadeoutcomplete', () => {
@@ -245,7 +245,7 @@ export class MainCityScene extends Phaser.Scene {
         },
       },
       {
-        label: '戰鬥', x: 135, color: '#ffcc00',
+        label: '冒險', x: 135, color: '#ffcc00',
         action: () => {
           this.cameras.main.fadeOut(300, 0, 0, 0);
           this.cameras.main.once('camerafadeoutcomplete', () => {
@@ -254,11 +254,11 @@ export class MainCityScene extends Phaser.Scene {
         },
       },
       {
-        label: '商城', x: 225, color: '#666666',
+        label: '商店', x: 225, color: '#666666',
         action: () => this.showToast(),
       },
       {
-        label: '任務', x: 315, color: '#666666',
+        label: '每日', x: 315, color: '#666666',
         action: () => this.showToast(),
       },
     ];
@@ -281,7 +281,7 @@ export class MainCityScene extends Phaser.Scene {
   }
 
   private showToast(): void {
-    const toast = this.add.text(GAME_WIDTH / 2, 530, '敬請期待！', {
+    const toast = this.add.text(GAME_WIDTH / 2, 530, '敬請期待喵！', {
       fontSize: '14px',
       color: '#ff9944',
       fontFamily: 'monospace',

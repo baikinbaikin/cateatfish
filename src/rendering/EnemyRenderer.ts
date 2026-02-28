@@ -237,20 +237,37 @@ export class EnemyRenderer {
     for (let i = 0; i < count; i++) {
       const angle = (Math.PI * 2 * i) / count;
       const speed = 25 + Math.random() * 30;
-      const size = 2 + Math.floor(Math.random() * 2);
-      const px = this.scene.add.rectangle(x, y, size, size, color);
+      const useCross = i % 3 === 0; // every 3rd particle is a cross (+)
 
-      this.scene.tweens.add({
-        targets: px,
-        x: x + Math.cos(angle) * speed,
-        y: y + Math.sin(angle) * speed + 10, // slight gravity
-        alpha: 0,
-        scaleX: 0,
-        scaleY: 0,
-        duration: 400 + Math.random() * 200,
-        ease: 'Power2',
-        onComplete: () => px.destroy(),
-      });
+      if (useCross) {
+        // Cross-shaped particle (two perpendicular rects)
+        const h = this.scene.add.rectangle(x, y, 5, 1, color);
+        const v = this.scene.add.rectangle(x, y, 1, 5, color);
+        const crossTween = {
+          x: x + Math.cos(angle) * speed,
+          y: y + Math.sin(angle) * speed + 10,
+          alpha: 0,
+          angle: 180,
+          duration: 400 + Math.random() * 200,
+          ease: 'Power2' as const,
+        };
+        this.scene.tweens.add({ targets: h, ...crossTween, onComplete: () => h.destroy() });
+        this.scene.tweens.add({ targets: v, ...crossTween, onComplete: () => v.destroy() });
+      } else {
+        const size = 2 + Math.floor(Math.random() * 2);
+        const px = this.scene.add.rectangle(x, y, size, size, color);
+        this.scene.tweens.add({
+          targets: px,
+          x: x + Math.cos(angle) * speed,
+          y: y + Math.sin(angle) * speed + 10,
+          alpha: 0,
+          scaleX: 0,
+          scaleY: 0,
+          duration: 400 + Math.random() * 200,
+          ease: 'Power2',
+          onComplete: () => px.destroy(),
+        });
+      }
     }
   }
 

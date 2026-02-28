@@ -4,7 +4,7 @@ import { EnemyDef } from '../battle/WaveManager';
 export const ENEMY_DATABASE: Record<string, Omit<EnemyDef, 'id'> & { id: string }> = {
   slime_green: {
     id: 'slime_green',
-    name: '綠史萊姆',
+    name: '搗蛋兔',
     hp: 300,
     attack: 80,
     color: GemColor.GREEN,
@@ -12,7 +12,7 @@ export const ENEMY_DATABASE: Record<string, Omit<EnemyDef, 'id'> & { id: string 
   },
   slime_blue: {
     id: 'slime_blue',
-    name: '藍史萊姆',
+    name: '泡泡兔',
     hp: 350,
     attack: 90,
     color: GemColor.BLUE,
@@ -20,7 +20,7 @@ export const ENEMY_DATABASE: Record<string, Omit<EnemyDef, 'id'> & { id: string 
   },
   wolf_red: {
     id: 'wolf_red',
-    name: '火焰狼',
+    name: '柴柴',
     hp: 500,
     attack: 120,
     color: GemColor.RED,
@@ -28,7 +28,7 @@ export const ENEMY_DATABASE: Record<string, Omit<EnemyDef, 'id'> & { id: string 
   },
   wolf_purple: {
     id: 'wolf_purple',
-    name: '暗影狼',
+    name: '哈哈',
     hp: 550,
     attack: 130,
     color: GemColor.PURPLE,
@@ -36,7 +36,7 @@ export const ENEMY_DATABASE: Record<string, Omit<EnemyDef, 'id'> & { id: string 
   },
   golem_yellow: {
     id: 'golem_yellow',
-    name: '岩石魔像',
+    name: '卡皮王',
     hp: 1200,
     attack: 200,
     color: GemColor.YELLOW,
@@ -45,7 +45,7 @@ export const ENEMY_DATABASE: Record<string, Omit<EnemyDef, 'id'> & { id: string 
   },
   dragon_red: {
     id: 'dragon_red',
-    name: '火龍',
+    name: '柯基王',
     hp: 2000,
     attack: 300,
     color: GemColor.RED,
@@ -54,7 +54,7 @@ export const ENEMY_DATABASE: Record<string, Omit<EnemyDef, 'id'> & { id: string 
   },
   wolf_gray: {
     id: 'wolf_gray',
-    name: '灰狼',
+    name: '臭臉狗',
     hp: 400,
     attack: 100,
     color: GemColor.GREEN,
@@ -62,7 +62,7 @@ export const ENEMY_DATABASE: Record<string, Omit<EnemyDef, 'id'> & { id: string 
   },
   bat_purple: {
     id: 'bat_purple',
-    name: '闇蝙蝠',
+    name: '飛鼠',
     hp: 350,
     attack: 110,
     color: GemColor.PURPLE,

@@ -30,12 +30,12 @@ const RARITY_COLORS: Record<HeroRarity, string> = {
 };
 
 const CLASS_NAMES: Record<HeroClass, string> = {
-  [HeroClass.WARRIOR]: '戰士',
-  [HeroClass.MAGE]: '法師',
-  [HeroClass.TANK]: '坦克',
-  [HeroClass.HEALER]: '治療',
-  [HeroClass.RANGER]: '遊俠',
-  [HeroClass.NOMAD]: '遊牧',
+  [HeroClass.WARRIOR]: '勇士貓',
+  [HeroClass.MAGE]: '魔法貓',
+  [HeroClass.TANK]: '守護貓',
+  [HeroClass.HEALER]: '治療貓',
+  [HeroClass.RANGER]: '獵手貓',
+  [HeroClass.NOMAD]: '浪浪貓',
 };
 
 export class HeroDetailScene extends Phaser.Scene {
@@ -203,7 +203,7 @@ export class HeroDetailScene extends Phaser.Scene {
         this.refreshUI();
 
         // Level up flash
-        const flash = this.add.text(GAME_WIDTH / 2, 195, '升級成功！', {
+        const flash = this.add.text(GAME_WIDTH / 2, 195, '升級成功喵！', {
           fontSize: '16px',
           color: '#ffcc00',
           fontFamily: 'monospace',
@@ -252,7 +252,7 @@ export class HeroDetailScene extends Phaser.Scene {
     }
 
     // Gold
-    this.goldText.setText(`金幣: ${GameState.gold}`);
+    this.goldText.setText(`魚乾: ${GameState.gold}`);
 
     // Cost / button
     if (isMax) {
@@ -262,7 +262,7 @@ export class HeroDetailScene extends Phaser.Scene {
     } else {
       const cost = levelUpGoldCost(inst.level, def.rarity);
       const canUp = canLevelUp(inst, def.rarity, GameState.gold);
-      this.costText.setText(`升級需要: ${cost} 金幣`);
+      this.costText.setText(`升級需要: ${cost} 魚乾`);
       this.levelUpBtn.setAlpha(canUp ? 1 : 0.4);
       this.levelUpBtn.setColor(canUp ? '#ffcc00' : '#666666');
     }

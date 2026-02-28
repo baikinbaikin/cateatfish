@@ -47,7 +47,7 @@ export class TeamSelectScene extends Phaser.Scene {
       this.goBack(false);
     });
 
-    this.add.text(GAME_WIDTH / 2, 25, '編成隊伍', {
+    this.add.text(GAME_WIDTH / 2, 25, '選擇夥伴', {
       fontSize: '18px',
       color: '#ffffff',
       fontFamily: 'monospace',
@@ -64,7 +64,7 @@ export class TeamSelectScene extends Phaser.Scene {
     this.createSlots();
 
     // === Zone C: Hero Roster (y=150~540) ===
-    this.add.text(GAME_WIDTH / 2, 158, '名單', {
+    this.add.text(GAME_WIDTH / 2, 158, '貓咪名單', {
       fontSize: '12px',
       color: '#888888',
       fontFamily: 'monospace',
@@ -289,7 +289,7 @@ export class TeamSelectScene extends Phaser.Scene {
 
   private refreshUI(): void {
     // Update party count
-    this.partyCountText.setText(`隊伍 (${this.partyIds.length}/${MAX_PARTY_SIZE})`);
+    this.partyCountText.setText(`貓隊 (${this.partyIds.length}/${MAX_PARTY_SIZE})`);
 
     // Update slots
     for (let i = 0; i < MAX_PARTY_SIZE; i++) {

@@ -79,7 +79,7 @@ export class BattleResultScene extends Phaser.Scene {
       const totalSec = Math.floor(this.elapsedMs / 1000);
       const mm = String(Math.floor(totalSec / 60)).padStart(2, '0');
       const ss = String(totalSec % 60).padStart(2, '0');
-      const survivalText = this.allAlive ? '全員存活' : '有英雄陣亡';
+      const survivalText = this.allAlive ? '全員存活' : '有夥伴陣亡';
 
       this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 + 55, `時間: ${mm}:${ss}  |  ${survivalText}`, {
         fontSize: '9px',
@@ -97,7 +97,7 @@ export class BattleResultScene extends Phaser.Scene {
       GameState.completeLevelWithStars(this.levelId, stars);
       saveGame();
 
-      const goldText = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 + 75, `+${goldReward} 金幣`, {
+      const goldText = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 + 75, `+${goldReward} 魚乾`, {
         fontSize: '16px',
         color: '#f1c40f',
         fontFamily: 'monospace',
@@ -127,7 +127,7 @@ export class BattleResultScene extends Phaser.Scene {
       }
 
       // Total gold
-      this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 + 115, `總計: ${GameState.gold} 金幣`, {
+      this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 + 115, `總計: ${GameState.gold} 魚乾`, {
         fontSize: '11px',
         color: '#888888',
         fontFamily: 'monospace',

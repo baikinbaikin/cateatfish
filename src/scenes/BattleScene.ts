@@ -267,7 +267,7 @@ export class BattleScene extends Phaser.Scene {
     EventBus.on('bossEnrage', async (data: unknown) => {
       const { enemyId } = data as { enemyId: string };
       // "ENRAGED!" floating text
-      const enrageText = this.add.text(GAME_WIDTH / 2, 170, '狂暴化！', {
+      const enrageText = this.add.text(GAME_WIDTH / 2, 170, '狂暴化喵！', {
         fontSize: '16px',
         color: '#ff0000',
         fontFamily: 'monospace',

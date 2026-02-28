@@ -114,21 +114,25 @@ function spawnDestroyParticles(scene: Phaser.Scene, x: number, y: number, color:
     onComplete: () => flash.destroy(),
   });
 
-  // Colored particles with varied sizes and slight gravity
+  // Colored particles — mix of squares and yarn strand shapes
   const count = 10;
   for (let i = 0; i < count; i++) {
     const angle = (Math.PI * 2 * i) / count + Math.random() * 0.3;
     const speed = 25 + Math.random() * 35;
-    const size = 2 + Math.floor(Math.random() * 3);
-    const px = scene.add.rectangle(x, y, size, size, color);
+    const isStrand = i % 3 === 0; // every 3rd particle is a yarn strand
+    const w = isStrand ? 1 : 2 + Math.floor(Math.random() * 3);
+    const h = isStrand ? 4 + Math.floor(Math.random() * 2) : w;
+    const px = scene.add.rectangle(x, y, w, h, color);
+    if (isStrand) px.setAngle(Math.random() * 360);
 
     scene.tweens.add({
       targets: px,
       x: x + Math.cos(angle) * speed,
-      y: y + Math.sin(angle) * speed + 8, // slight gravity
+      y: y + Math.sin(angle) * speed + 8,
       alpha: 0,
       scaleX: 0,
       scaleY: 0,
+      angle: isStrand ? px.angle + 180 : 0,
       duration: 300 + Math.random() * 200,
       ease: 'Power2',
       onComplete: () => px.destroy(),

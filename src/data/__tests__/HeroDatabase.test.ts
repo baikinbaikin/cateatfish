@@ -14,7 +14,7 @@ describe('HeroDatabase', () => {
   it('should return correct hero via getHeroDef', () => {
     const hero = getHeroDef('hero_fire');
     expect(hero).toBeDefined();
-    expect(hero!.name).toBe('赤炎');
+    expect(hero!.name).toBe('橘醬');
     expect(hero!.baseAttack).toBe(120);
   });
 

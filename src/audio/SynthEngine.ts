@@ -86,16 +86,16 @@ export function melodyDuration(notes: NoteEvent[]): number {
 
 // ========== SFX Synthesis Functions ==========
 
-/** tile_swap: quick click — sine 800→1200Hz, 50ms */
+/** tile_swap: cute tap — sine 1000→1500Hz, 50ms */
 export function sfxTileSwap(ctx: AudioContext, dest: AudioNode): void {
   const t = ctx.currentTime;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
 
   osc.type = 'sine';
-  osc.frequency.setValueAtTime(800, t);
-  osc.frequency.linearRampToValueAtTime(1200, t + 0.05);
-  gain.gain.setValueAtTime(0.4, t);
+  osc.frequency.setValueAtTime(1000, t);
+  osc.frequency.linearRampToValueAtTime(1500, t + 0.05);
+  gain.gain.setValueAtTime(0.35, t);
   gain.gain.linearRampToValueAtTime(0, t + 0.05);
 
   osc.connect(gain);
@@ -104,51 +104,47 @@ export function sfxTileSwap(ctx: AudioContext, dest: AudioNode): void {
   osc.stop(t + 0.05);
 }
 
-/** tile_match: crystal shatter — noise burst + high sine, 80ms */
+/** tile_match: cute bell chime — pure sine 2500→3000Hz, 100ms */
 export function sfxTileMatch(ctx: AudioContext, dest: AudioNode): void {
   const t = ctx.currentTime;
-  const dur = 0.08;
+  const dur = 0.1;
 
-  // Noise burst via buffer
-  const bufferSize = Math.ceil(ctx.sampleRate * dur);
-  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) {
-    data[i] = (Math.random() * 2 - 1) * 0.3;
-  }
-  const noise = ctx.createBufferSource();
-  noise.buffer = buffer;
-  const noiseGain = ctx.createGain();
-  noiseGain.gain.setValueAtTime(0.3, t);
-  noiseGain.gain.linearRampToValueAtTime(0, t + dur);
-  noise.connect(noiseGain);
-  noiseGain.connect(dest);
-  noise.start(t);
-  noise.stop(t + dur);
+  // Primary bell tone
+  const osc1 = ctx.createOscillator();
+  const gain1 = ctx.createGain();
+  osc1.type = 'sine';
+  osc1.frequency.setValueAtTime(2500, t);
+  osc1.frequency.linearRampToValueAtTime(3000, t + dur);
+  gain1.gain.setValueAtTime(0.25, t);
+  gain1.gain.linearRampToValueAtTime(0, t + dur);
+  osc1.connect(gain1);
+  gain1.connect(dest);
+  osc1.start(t);
+  osc1.stop(t + dur);
 
-  // High sine ping
-  const osc = ctx.createOscillator();
-  const oscGain = ctx.createGain();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(2000, t);
-  oscGain.gain.setValueAtTime(0.2, t);
-  oscGain.gain.linearRampToValueAtTime(0, t + dur);
-  osc.connect(oscGain);
-  oscGain.connect(dest);
-  osc.start(t);
-  osc.stop(t + dur);
+  // Harmonic overtone for sparkle
+  const osc2 = ctx.createOscillator();
+  const gain2 = ctx.createGain();
+  osc2.type = 'sine';
+  osc2.frequency.setValueAtTime(3800, t);
+  gain2.gain.setValueAtTime(0.1, t);
+  gain2.gain.linearRampToValueAtTime(0, t + dur * 0.7);
+  osc2.connect(gain2);
+  gain2.connect(dest);
+  osc2.start(t);
+  osc2.stop(t + dur);
 }
 
-/** combo_hit: rising pitch — sine, pitch = 440 + comboCount×100 */
+/** combo_hit: cute rising chime — triangle, pitch = 660 + comboCount×120 */
 export function sfxComboHit(ctx: AudioContext, dest: AudioNode, comboCount: number): void {
   const t = ctx.currentTime;
-  const freq = 440 + comboCount * 100;
+  const freq = 660 + comboCount * 120;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
 
-  osc.type = 'sine';
+  osc.type = 'triangle';
   osc.frequency.setValueAtTime(freq, t);
-  gain.gain.setValueAtTime(0.35, t);
+  gain.gain.setValueAtTime(0.3, t);
   gain.gain.linearRampToValueAtTime(0, t + 0.1);
 
   osc.connect(gain);
@@ -157,70 +153,53 @@ export function sfxComboHit(ctx: AudioContext, dest: AudioNode, comboCount: numb
   osc.stop(t + 0.1);
 }
 
-/** hero_attack: slash — sawtooth 200→100Hz, 120ms */
+/** hero_attack: cat pounce — sine 400→600Hz rising, 100ms */
 export function sfxHeroAttack(ctx: AudioContext, dest: AudioNode): void {
   const t = ctx.currentTime;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
 
-  osc.type = 'sawtooth';
-  osc.frequency.setValueAtTime(200, t);
-  osc.frequency.linearRampToValueAtTime(100, t + 0.12);
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(400, t);
+  osc.frequency.linearRampToValueAtTime(600, t + 0.1);
   gain.gain.setValueAtTime(0.25, t);
-  gain.gain.linearRampToValueAtTime(0, t + 0.12);
+  gain.gain.linearRampToValueAtTime(0, t + 0.1);
 
   osc.connect(gain);
   gain.connect(dest);
   osc.start(t);
-  osc.stop(t + 0.12);
+  osc.stop(t + 0.1);
 }
 
-/** enemy_hit: impact — low sine 80Hz, 100ms */
+/** enemy_hit: soft bonk — sine 150Hz, 70ms */
 export function sfxEnemyHit(ctx: AudioContext, dest: AudioNode): void {
   const t = ctx.currentTime;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
 
   osc.type = 'sine';
-  osc.frequency.setValueAtTime(80, t);
-  gain.gain.setValueAtTime(0.4, t);
-  gain.gain.linearRampToValueAtTime(0, t + 0.1);
+  osc.frequency.setValueAtTime(150, t);
+  gain.gain.setValueAtTime(0.3, t);
+  gain.gain.linearRampToValueAtTime(0, t + 0.07);
 
   osc.connect(gain);
   gain.connect(dest);
   osc.start(t);
-  osc.stop(t + 0.1);
+  osc.stop(t + 0.07);
 }
 
-/** enemy_defeat: explosion — noise + descending sine, 200ms */
+/** enemy_defeat: cute poof — soft descending sine, 150ms */
 export function sfxEnemyDefeat(ctx: AudioContext, dest: AudioNode): void {
   const t = ctx.currentTime;
-  const dur = 0.2;
+  const dur = 0.15;
 
-  // Noise burst
-  const bufferSize = Math.ceil(ctx.sampleRate * dur);
-  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) {
-    data[i] = (Math.random() * 2 - 1) * 0.3;
-  }
-  const noise = ctx.createBufferSource();
-  noise.buffer = buffer;
-  const noiseGain = ctx.createGain();
-  noiseGain.gain.setValueAtTime(0.3, t);
-  noiseGain.gain.linearRampToValueAtTime(0, t + dur);
-  noise.connect(noiseGain);
-  noiseGain.connect(dest);
-  noise.start(t);
-  noise.stop(t + dur);
-
-  // Descending sine
+  // Soft descending "poof"
   const osc = ctx.createOscillator();
   const oscGain = ctx.createGain();
   osc.type = 'sine';
-  osc.frequency.setValueAtTime(400, t);
-  osc.frequency.linearRampToValueAtTime(60, t + dur);
-  oscGain.gain.setValueAtTime(0.3, t);
+  osc.frequency.setValueAtTime(300, t);
+  osc.frequency.linearRampToValueAtTime(100, t + dur);
+  oscGain.gain.setValueAtTime(0.25, t);
   oscGain.gain.linearRampToValueAtTime(0, t + dur);
   osc.connect(oscGain);
   oscGain.connect(dest);
@@ -228,24 +207,35 @@ export function sfxEnemyDefeat(ctx: AudioContext, dest: AudioNode): void {
   osc.stop(t + dur);
 }
 
-/** button_click: soft click — sine 600Hz, 30ms */
+/** button_click: cute two-tone tap — sine 800Hz + 1000Hz, 40ms */
 export function sfxButtonClick(ctx: AudioContext, dest: AudioNode): void {
   const t = ctx.currentTime;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
+  // First tone
+  const osc1 = ctx.createOscillator();
+  const gain1 = ctx.createGain();
+  osc1.type = 'sine';
+  osc1.frequency.setValueAtTime(800, t);
+  gain1.gain.setValueAtTime(0.25, t);
+  gain1.gain.linearRampToValueAtTime(0, t + 0.02);
+  osc1.connect(gain1);
+  gain1.connect(dest);
+  osc1.start(t);
+  osc1.stop(t + 0.02);
 
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(600, t);
-  gain.gain.setValueAtTime(0.25, t);
-  gain.gain.linearRampToValueAtTime(0, t + 0.03);
-
-  osc.connect(gain);
-  gain.connect(dest);
-  osc.start(t);
-  osc.stop(t + 0.03);
+  // Second tone (higher)
+  const osc2 = ctx.createOscillator();
+  const gain2 = ctx.createGain();
+  osc2.type = 'sine';
+  osc2.frequency.setValueAtTime(1000, t + 0.02);
+  gain2.gain.setValueAtTime(0.2, t + 0.02);
+  gain2.gain.linearRampToValueAtTime(0, t + 0.04);
+  osc2.connect(gain2);
+  gain2.connect(dest);
+  osc2.start(t + 0.02);
+  osc2.stop(t + 0.04);
 }
 
-/** timer_warning: urgent beeps — 1000Hz × 3 beeps, 300ms total */
+/** timer_warning: gentle beeps — triangle 1200Hz × 3, 300ms total */
 export function sfxTimerWarning(ctx: AudioContext, dest: AudioNode): void {
   const t = ctx.currentTime;
   const beepDur = 0.06;
@@ -256,9 +246,9 @@ export function sfxTimerWarning(ctx: AudioContext, dest: AudioNode): void {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
 
-    osc.type = 'square';
-    osc.frequency.setValueAtTime(1000, start);
-    gain.gain.setValueAtTime(0.3, start);
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(1200, start);
+    gain.gain.setValueAtTime(0.25, start);
     gain.gain.linearRampToValueAtTime(0, start + beepDur);
 
     osc.connect(gain);

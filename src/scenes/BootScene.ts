@@ -19,7 +19,7 @@ export class BootScene extends Phaser.Scene {
     const bg = this.add.rectangle(barX + barW / 2, barY, barW, barH, 0x333333);
     const fill = this.add.rectangle(barX, barY, 0, barH, 0x3498db).setOrigin(0, 0.5);
 
-    this.add.text(GAME_WIDTH / 2, barY - 30, '載入中...', {
+    this.add.text(GAME_WIDTH / 2, barY - 30, '載入中喵...', {
       fontSize: '12px',
       color: '#888888',
       fontFamily: 'monospace',

@@ -14,7 +14,7 @@ export class MainMenuScene extends Phaser.Scene {
     AudioManager.playBGM('menu');
 
     // Title
-    this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 - 20, '配對之地', {
+    this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 - 20, '喵咪配對樂', {
       fontSize: '32px',
       color: '#ffffff',
       fontFamily: 'monospace',
@@ -22,20 +22,17 @@ export class MainMenuScene extends Phaser.Scene {
     }).setOrigin(0.5);
 
     // Subtitle
-    this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 + 20, '像素三消 RPG', {
+    this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 + 20, '貓咪冒險三消', {
       fontSize: '12px',
       color: '#aaaaaa',
       fontFamily: 'monospace',
     }).setOrigin(0.5);
 
-    // Decorative gems
-    const gemColors = [0xe74c3c, 0x3498db, 0x2ecc71, 0xf1c40f, 0x9b59b6];
+    // Decorative yarn balls
+    const gemKeys = ['gem_red', 'gem_blue', 'gem_green', 'gem_yellow', 'gem_purple'];
     for (let i = 0; i < 5; i++) {
-      const gem = this.add.rectangle(
-        100 + i * 40, GAME_HEIGHT / 3 + 60,
-        16, 16,
-        gemColors[i],
-      );
+      const gem = this.add.sprite(100 + i * 40, GAME_HEIGHT / 3 + 60, gemKeys[i]);
+      gem.setDisplaySize(16, 16);
       this.tweens.add({
         targets: gem,
         y: gem.y - 8,
@@ -48,7 +45,7 @@ export class MainMenuScene extends Phaser.Scene {
     }
 
     // Team button
-    const teamBtn = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 25, '[ 隊伍 ]', {
+    const teamBtn = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 25, '[ 貓隊 ]', {
       fontSize: '16px',
       color: '#44ccff',
       fontFamily: 'monospace',
