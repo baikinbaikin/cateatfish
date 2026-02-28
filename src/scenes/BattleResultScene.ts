@@ -36,7 +36,7 @@ export class BattleResultScene extends Phaser.Scene {
     // Play victory or defeat fanfare
     AudioManager.playBGM(this.victory ? 'victory' : 'defeat');
 
-    const titleText = this.victory ? 'VICTORY!' : 'DEFEAT';
+    const titleText = this.victory ? '勝利！' : '戰敗';
     const titleColor = this.victory ? '#ffcc00' : '#ff4444';
 
     const title = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 - 20, titleText, {
@@ -79,9 +79,9 @@ export class BattleResultScene extends Phaser.Scene {
       const totalSec = Math.floor(this.elapsedMs / 1000);
       const mm = String(Math.floor(totalSec / 60)).padStart(2, '0');
       const ss = String(totalSec % 60).padStart(2, '0');
-      const survivalText = this.allAlive ? 'All heroes survived' : 'Heroes fell in battle';
+      const survivalText = this.allAlive ? '全員存活' : '有英雄陣亡';
 
-      this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 + 55, `Time: ${mm}:${ss}  |  ${survivalText}`, {
+      this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 + 55, `時間: ${mm}:${ss}  |  ${survivalText}`, {
         fontSize: '9px',
         color: '#aaaaaa',
         fontFamily: 'monospace',
@@ -97,7 +97,7 @@ export class BattleResultScene extends Phaser.Scene {
       GameState.completeLevelWithStars(this.levelId, stars);
       saveGame();
 
-      const goldText = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 + 75, `+${goldReward} Gold`, {
+      const goldText = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 + 75, `+${goldReward} 金幣`, {
         fontSize: '16px',
         color: '#f1c40f',
         fontFamily: 'monospace',
@@ -112,7 +112,7 @@ export class BattleResultScene extends Phaser.Scene {
 
       // EXP reward
       if (expReward > 0) {
-        const expText = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 + 95, `+${expReward} EXP`, {
+        const expText = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 + 95, `+${expReward} 經驗`, {
           fontSize: '14px',
           color: '#44ccff',
           fontFamily: 'monospace',
@@ -127,7 +127,7 @@ export class BattleResultScene extends Phaser.Scene {
       }
 
       // Total gold
-      this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 + 115, `Total: ${GameState.gold} Gold`, {
+      this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 + 115, `總計: ${GameState.gold} 金幣`, {
         fontSize: '11px',
         color: '#888888',
         fontFamily: 'monospace',
@@ -135,7 +135,7 @@ export class BattleResultScene extends Phaser.Scene {
     }
 
     // Continue button
-    const continueBtn = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 60, '[ CONTINUE ]', {
+    const continueBtn = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 60, '[ 繼續 ]', {
       fontSize: '18px',
       color: '#ffffff',
       fontFamily: 'monospace',
@@ -160,7 +160,7 @@ export class BattleResultScene extends Phaser.Scene {
 
     // Retry button (on defeat)
     if (!this.victory) {
-      const retryBtn = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 100, '[ RETRY ]', {
+      const retryBtn = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 100, '[ 重試 ]', {
         fontSize: '18px',
         color: '#ffcc00',
         fontFamily: 'monospace',

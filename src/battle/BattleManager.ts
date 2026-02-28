@@ -20,6 +20,7 @@ export interface BattleHero {
 
 export interface BattleEnemy {
   id: string;
+  defId: string;
   name: string;
   color: GemColor;
   hp: number;
@@ -151,6 +152,7 @@ export class BattleManager {
       const attack = Math.round(def.attack * mult);
       return {
         id: `${def.id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        defId: def.id,
         name: def.name,
         color: def.color,
         hp,

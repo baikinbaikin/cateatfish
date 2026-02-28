@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH, MAX_PARTY_SIZE, GEM_COLOR_HEX, GEM_COLOR_NAMES } from '../constants';
+import { GAME_WIDTH, MAX_PARTY_SIZE, GEM_COLOR_DISPLAY } from '../constants';
 import { HERO_DATABASE } from '../data/HeroDatabase';
 import { GameState } from '../data/GameState';
 import { saveGame } from '../data/SaveManager';
@@ -120,10 +120,10 @@ export class TeamSelectScene extends Phaser.Scene {
       }).setOrigin(0.5).setName('emptyText');
       container.add(emptyText);
 
-      // Hero color square (hidden initially)
-      const heroSquare = this.add.rectangle(0, -12, 28, 28, 0x333333)
-        .setVisible(false).setName('heroSquare');
-      container.add(heroSquare);
+      // Hero sprite (hidden initially)
+      const heroSprite = this.add.sprite(0, -12, 'hero_0')
+        .setDisplaySize(28, 28).setVisible(false).setName('heroSquare');
+      container.add(heroSprite);
 
       // Hero name
       const nameText = this.add.text(0, 12, '', {
@@ -142,7 +142,7 @@ export class TeamSelectScene extends Phaser.Scene {
       container.add(atkText);
 
       // Leader badge (slot 0 only)
-      const leaderBadge = this.add.text(-22, -30, 'L', {
+      const leaderBadge = this.add.text(-22, -30, '隊', {
         fontSize: '10px',
         color: '#ffcc00',
         fontFamily: 'monospace',
@@ -183,10 +183,10 @@ export class TeamSelectScene extends Phaser.Scene {
         .setStrokeStyle(1, 0x444466);
       container.add(bg);
 
-      // Color indicator
-      const colorHex = GEM_COLOR_HEX[hero.color] ?? 0x888888;
-      const colorBar = this.add.rectangle(-cardW / 2 + 8, 0, 6, cardH - 8, colorHex);
-      container.add(colorBar);
+      // Hero sprite preview
+      const heroSprite = this.add.sprite(-cardW / 2 + 16, 0, `hero_${index}`);
+      heroSprite.setDisplaySize(24, 24);
+      container.add(heroSprite);
 
       // Hero name
       const nameText = this.add.text(-cardW / 2 + 20, -24, hero.name, {
@@ -198,7 +198,7 @@ export class TeamSelectScene extends Phaser.Scene {
       container.add(nameText);
 
       // Stats
-      const colorName = GEM_COLOR_NAMES[hero.color]?.toUpperCase() ?? '???';
+      const colorName = GEM_COLOR_DISPLAY[hero.color] ?? '???';
       const inst = GameState.getHeroInstance(hero.id);
       const atk = scaledAttack(hero.baseAttack, inst.level);
       const statsText = this.add.text(-cardW / 2 + 20, -4, `Lv.${inst.level}  ${colorName}  ${atk}A  ${hero.baseHp}HP`, {
@@ -242,7 +242,7 @@ export class TeamSelectScene extends Phaser.Scene {
       }
 
       // "IN PARTY" overlay (shown when hero is selected)
-      const inPartyText = this.add.text(cardW / 2 - 8, -cardH / 2 + 8, 'IN', {
+      const inPartyText = this.add.text(cardW / 2 - 8, -cardH / 2 + 8, '已選', {
         fontSize: '9px',
         color: '#00ff88',
         fontFamily: 'monospace',
@@ -295,7 +295,7 @@ export class TeamSelectScene extends Phaser.Scene {
     for (let i = 0; i < MAX_PARTY_SIZE; i++) {
       const container = this.slotDisplays[i];
       const emptyText = container.getByName('emptyText') as Phaser.GameObjects.Text;
-      const heroSquare = container.getByName('heroSquare') as Phaser.GameObjects.Rectangle;
+      const heroSprite = container.getByName('heroSquare') as Phaser.GameObjects.Sprite;
       const nameText = container.getByName('nameText') as Phaser.GameObjects.Text;
       const atkText = container.getByName('atkText') as Phaser.GameObjects.Text;
       const leaderBadge = container.getByName('leaderBadge') as Phaser.GameObjects.Text;
@@ -303,9 +303,10 @@ export class TeamSelectScene extends Phaser.Scene {
       if (i < this.partyIds.length) {
         const heroDef = HERO_DATABASE.find((h) => h.id === this.partyIds[i]);
         if (heroDef) {
+          const heroIndex = HERO_DATABASE.indexOf(heroDef);
           emptyText.setVisible(false);
-          heroSquare.setVisible(true);
-          heroSquare.setFillStyle(GEM_COLOR_HEX[heroDef.color] ?? 0x888888);
+          heroSprite.setVisible(true);
+          heroSprite.setTexture(`hero_${heroIndex}`);
           nameText.setText(heroDef.name);
           const slotInst = GameState.getHeroInstance(heroDef.id);
           atkText.setText(`Lv.${slotInst.level}`);
@@ -318,7 +319,7 @@ export class TeamSelectScene extends Phaser.Scene {
         }
       } else {
         emptyText.setVisible(true);
-        heroSquare.setVisible(false);
+        heroSprite.setVisible(false);
         nameText.setText('');
         atkText.setText('');
         leaderBadge.setVisible(false);

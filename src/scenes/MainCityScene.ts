@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH, VERSION, GEM_COLOR_HEX } from '../constants';
+import { GAME_WIDTH, VERSION } from '../constants';
 import { GameState } from '../data/GameState';
 import { LEVEL_DATABASE } from '../data/LevelDatabase';
-import { getHeroDef } from '../data/HeroDatabase';
+import { getHeroDef, HERO_DATABASE } from '../data/HeroDatabase';
 import { AudioManager } from '../audio/AudioManager';
 
 export class MainCityScene extends Phaser.Scene {
@@ -27,7 +27,7 @@ export class MainCityScene extends Phaser.Scene {
     this.add.rectangle(180, 20, 360, 40, 0x111122);
     this.add.rectangle(180, 40, 360, 1, 0x333355);
 
-    this.add.text(16, 20, `Gold: ${GameState.gold}`, {
+    this.add.text(16, 20, `金幣: ${GameState.gold}`, {
       fontSize: '11px',
       color: '#f1c40f',
       fontFamily: 'monospace',
@@ -49,27 +49,24 @@ export class MainCityScene extends Phaser.Scene {
 
   // === Zone B: Title + Deco (y=40~180) ===
   private createTitle(): void {
-    this.add.text(GAME_WIDTH / 2, 80, 'MATCH LAND', {
+    this.add.text(GAME_WIDTH / 2, 80, '配對之地', {
       fontSize: '32px',
       color: '#ffffff',
       fontFamily: 'monospace',
       fontStyle: 'bold',
     }).setOrigin(0.5);
 
-    this.add.text(GAME_WIDTH / 2, 110, 'Pixel Match-3 RPG', {
+    this.add.text(GAME_WIDTH / 2, 110, '像素三消 RPG', {
       fontSize: '12px',
       color: '#aaaaaa',
       fontFamily: 'monospace',
     }).setOrigin(0.5);
 
-    // Decorative gems
-    const gemColors = [0xe74c3c, 0x3498db, 0x2ecc71, 0xf1c40f, 0x9b59b6];
+    // Decorative gems using actual gem sprites
+    const gemKeys = ['gem_red', 'gem_blue', 'gem_green', 'gem_yellow', 'gem_purple'];
     for (let i = 0; i < 5; i++) {
-      const gem = this.add.rectangle(
-        100 + i * 40, 145,
-        16, 16,
-        gemColors[i],
-      );
+      const gem = this.add.sprite(100 + i * 40, 145, gemKeys[i]);
+      gem.setDisplaySize(16, 16);
       this.tweens.add({
         targets: gem,
         y: gem.y - 8,
@@ -130,9 +127,10 @@ export class MainCityScene extends Phaser.Scene {
       if (i < partyIds.length) {
         const hero = getHeroDef(partyIds[i]);
         if (hero) {
-          const colorHex = GEM_COLOR_HEX[hero.color] ?? 0x888888;
+          const heroIndex = HERO_DATABASE.findIndex((h) => h.id === hero.id);
+          const textureKey = heroIndex >= 0 ? `hero_${heroIndex}` : 'hero_0';
           const inst = GameState.getHeroInstance(hero.id);
-          this.add.rectangle(x, slotY - 6, 24, 24, colorHex);
+          this.add.sprite(x, slotY - 6, textureKey).setDisplaySize(24, 24);
           this.add.text(x, slotY + 12, hero.name, {
             fontSize: '8px',
             color: '#cccccc',
@@ -218,13 +216,13 @@ export class MainCityScene extends Phaser.Scene {
     this.add.rectangle(GAME_WIDTH / 2, 480, 320, 110, 0x161622)
       .setStrokeStyle(1, 0x282840);
 
-    this.add.text(GAME_WIDTH / 2, 465, '— Medieval Marketplace —', {
+    this.add.text(GAME_WIDTH / 2, 465, '— 中世紀商城 —', {
       fontSize: '11px',
       color: '#555566',
       fontFamily: 'monospace',
     }).setOrigin(0.5);
 
-    this.add.text(GAME_WIDTH / 2, 490, 'Coming in future updates', {
+    this.add.text(GAME_WIDTH / 2, 490, '即將在未來更新中推出', {
       fontSize: '10px',
       color: '#444455',
       fontFamily: 'monospace',
@@ -283,7 +281,7 @@ export class MainCityScene extends Phaser.Scene {
   }
 
   private showToast(): void {
-    const toast = this.add.text(GAME_WIDTH / 2, 530, 'Coming Soon!', {
+    const toast = this.add.text(GAME_WIDTH / 2, 530, '敬請期待！', {
       fontSize: '14px',
       color: '#ff9944',
       fontFamily: 'monospace',

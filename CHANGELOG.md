@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.12.0] - 2026-02-28
+### Added
+- 程式化像素角色系統 (ProceduralSprites.ts)：8 英雄 + 8 敵人 + 6 寶石精緻像素圖
+- 英雄像素圖：戰士/坦克/法師/遊俠/治療/刺客/火法/冰盾，各含武器/裝備特徵
+- 敵人像素圖：史萊姆(2)、狼(3)、蝙蝠(1)、Boss 岩石魔像(48x48)、Boss 火龍(48x48)
+- 寶石紋理：菱形切面寶石(5色) + 心形寶石，含高光與陰影
+- 攻擊拋射物系統 (BattleVFX.ts)：彩色光球飛行 + 拖尾粒子 + 衝擊閃光
+- AoE 拋射物分裂動畫：首個命中後分裂飛向其餘敵人
+- 畫面震動：普通/暴擊/AoE/Boss 攻擊/敵人死亡各有不同震動強度
+- 敵人受擊閃白 + 衝擊粒子爆散
+- 敵人死亡增強：白閃 → 震動 → 膨脹消散 + 彩色粒子爆發(14顆)
+- 治療特效：綠色粒子上飄 + 圓形光環擴散
+- 英雄受擊紅閃覆蓋特效
+- 敵人閒置浮動動畫 (y ±2px 往復)
+- Boss 狂暴衝擊波 + 紅色粒子爆發動畫
+- 波次轉場動畫：「第 X/Y 波」文字彈入 + 水平光帶掃過
+- Combo 光帶 (≥3)、旋轉光點 (≥5)、彩虹文字 (≥7)
+- 寶石消除增強：白色閃光 + 粒子數增至10 + 重力效果
+- 炸彈爆炸衝擊波環 + 粒子加倍特效
+- 暴擊傷害數字彈跳縮放效果
+
+### Changed
+- HeroBattleRenderer：Rectangle → Sprite，使用程式化英雄紋理
+- EnemyRenderer：Rectangle → Sprite，使用程式化敵人紋理 (enemy_{defId})
+- BattleEnemy 新增 `defId` 欄位，對應敵人定義 ID 的紋理 key
+- BootScene：統一使用 generateAllSprites() 取代舊版紋理生成
+- TeamSelectScene：隊伍槽 + 名單卡使用英雄 Sprite
+- HeroDetailScene：角色頭像使用 Sprite 2x 放大 (64x64)
+- MainCityScene：隊伍預覽使用英雄 Sprite，裝飾寶石使用寶石 Sprite
+- DamageNumber：描邊加粗 (strokeThickness: 4)
+
 ## [0.11.0] - 2026-02-28
 ### Added
 - L/T 型配對範圍攻擊 (AoE)：L 型或 T 型配對時，對應英雄攻擊命中所有存活敵人

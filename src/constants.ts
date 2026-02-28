@@ -30,6 +30,15 @@ export const GEM_COLOR_NAMES: Record<GemColor, string> = {
   [GemColor.HEART]: 'heart',
 };
 
+export const GEM_COLOR_DISPLAY: Record<GemColor, string> = {
+  [GemColor.RED]: '紅',
+  [GemColor.BLUE]: '藍',
+  [GemColor.GREEN]: '綠',
+  [GemColor.YELLOW]: '黃',
+  [GemColor.PURPLE]: '紫',
+  [GemColor.HEART]: '心',
+};
+
 export const GEM_COLOR_HEX: Record<GemColor, number> = {
   [GemColor.RED]: 0xe74c3c,
   [GemColor.BLUE]: 0x3498db,
@@ -86,4 +95,4 @@ export const DEFAULT_MUSIC_VOLUME = 0.8;
 export const DEFAULT_SFX_VOLUME = 1.0;
 
 // === Version ===
-export const VERSION = '0.11.0';
+export const VERSION = '0.12.0';

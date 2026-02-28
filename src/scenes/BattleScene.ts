@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH, BOARD_OFFSET_X, BOARD_OFFSET_Y, TILE_SIZE, BOARD_COLS, BOARD_ROWS, CRIT_RATE_BASE, CRIT_MULTIPLIER_DEFAULT } from '../constants';
+import { GAME_WIDTH, BOARD_OFFSET_X, BOARD_OFFSET_Y, TILE_SIZE, BOARD_COLS, BOARD_ROWS, CRIT_RATE_BASE, CRIT_MULTIPLIER_DEFAULT, GEM_COLOR_HEX } from '../constants';
 import { Board } from '../match3/Board';
 import { TileData } from '../match3/Tile';
 import { isAdjacent } from '../match3/SwapValidator';
@@ -20,6 +20,16 @@ import { showDamageNumber } from '../ui/DamageNumber';
 import { PauseOverlay } from '../ui/PauseOverlay';
 import { AudioManager } from '../audio/AudioManager';
 import { EventBus } from '../utils/EventBus';
+import {
+  screenShake,
+  animateProjectile,
+  animateAoEProjectiles,
+  spawnHeroHitFlash,
+  spawnHealParticles,
+  animateHealRing,
+  animateWaveTransition,
+  animateEnrageShockwave,
+} from '../rendering/BattleVFX';
 
 type ScenePhase = 'PLAYER' | 'RESOLVING' | 'ENEMY' | 'RESULT';
 
@@ -244,14 +254,20 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private setupBattleEvents(): void {
-    EventBus.on('waveStart', () => {
+    EventBus.on('waveStart', async () => {
       this.enemyRenderer.createEnemies(this.battleManager.enemies);
       this.updateWaveText();
+
+      // Wave transition effect (skip for first wave)
+      if (this.battleManager.currentWave > 0) {
+        await animateWaveTransition(this, this.battleManager.currentWave, this.battleManager.totalWaves);
+      }
     });
 
-    EventBus.on('bossEnrage', async (data: { enemyId: string }) => {
+    EventBus.on('bossEnrage', async (data: unknown) => {
+      const { enemyId } = data as { enemyId: string };
       // "ENRAGED!" floating text
-      const enrageText = this.add.text(GAME_WIDTH / 2, 170, 'ENRAGED!', {
+      const enrageText = this.add.text(GAME_WIDTH / 2, 170, '狂暴化！', {
         fontSize: '16px',
         color: '#ff0000',
         fontFamily: 'monospace',
@@ -268,13 +284,19 @@ export class BattleScene extends Phaser.Scene {
         onComplete: () => enrageText.destroy(),
       });
 
-      await this.enemyRenderer.animateEnrage(data.enemyId);
+      // Enrage shockwave + screen shake
+      const enragePos = this.enemyRenderer.getEnemyPosition(enemyId);
+      if (enragePos) {
+        animateEnrageShockwave(this, enragePos.x, enragePos.y);
+      }
+      screenShake(this, 0.005, 200);
+      await this.enemyRenderer.animateEnrage(enemyId);
     });
   }
 
   private updateWaveText(): void {
     this.waveText.setText(
-      `Wave ${this.battleManager.currentWave + 1}/${this.battleManager.totalWaves}`,
+      `第 ${this.battleManager.currentWave + 1}/${this.battleManager.totalWaves} 波`,
     );
   }
 
@@ -577,6 +599,11 @@ export class BattleScene extends Phaser.Scene {
     while (i < results.length) {
       const result = results[i];
 
+      // Look up hero color for projectile
+      const hero = this.battleManager.heroes.find((h) => h.id === result.heroId);
+      const heroColor = hero ? GEM_COLOR_HEX[hero.color] : 0xffffff;
+      const heroPos = this.heroRenderer.getHeroPosition(result.heroId);
+
       // Check if this is an AoE attack (multiple results for same hero)
       if (result.isAoE && !processed.has(result.heroId)) {
         processed.add(result.heroId);
@@ -585,8 +612,19 @@ export class BattleScene extends Phaser.Scene {
         AudioManager.playSFX('hero_attack');
         await this.heroRenderer.animateAttack(result.heroId);
 
+        // AoE projectiles
+        if (heroPos) {
+          const targets = aoeBatch
+            .map((r) => this.enemyRenderer.getEnemyPosition(r.targetId))
+            .filter((p): p is { x: number; y: number } => p !== null);
+          await animateAoEProjectiles(this, heroPos.x, heroPos.y, targets, heroColor);
+        }
+
+        // Screen shake for AoE
+        screenShake(this, 0.006, 150);
+
         // Show "AOE!" text
-        const aoeLabel = this.add.text(GAME_WIDTH / 2, 190, 'AOE!', {
+        const aoeLabel = this.add.text(GAME_WIDTH / 2, 190, '範圍攻擊！', {
           fontSize: '14px',
           color: '#ff8800',
           fontFamily: 'monospace',
@@ -628,6 +666,7 @@ export class BattleScene extends Phaser.Scene {
         for (const aoeResult of aoeBatch) {
           if (aoeResult.targetKilled) {
             AudioManager.playSFX('enemy_defeat');
+            screenShake(this, 0.003, 60);
             await this.enemyRenderer.animateDeath(aoeResult.targetId);
           }
         }
@@ -644,9 +683,20 @@ export class BattleScene extends Phaser.Scene {
       if (!processed.has(result.heroId + result.targetId)) {
         AudioManager.playSFX('hero_attack');
         await this.heroRenderer.animateAttack(result.heroId);
+
+        // Projectile
+        const enemyPos = this.enemyRenderer.getEnemyPosition(result.targetId);
+        if (heroPos && enemyPos) {
+          await animateProjectile(this, heroPos.x, heroPos.y, enemyPos.x, enemyPos.y, heroColor, {
+            isCrit: result.isCrit,
+          });
+        }
+
+        // Screen shake
+        screenShake(this, result.isCrit ? 0.005 : 0.002, result.isCrit ? 120 : 80);
+
         await this.enemyRenderer.animateHit(result.targetId);
 
-        const enemyPos = this.enemyRenderer.getEnemyPosition(result.targetId);
         if (enemyPos) {
           let color = '#ffffff';
           if (result.isCrit) color = '#ffcc00';
@@ -661,7 +711,7 @@ export class BattleScene extends Phaser.Scene {
 
           // "CRITICAL!" text
           if (result.isCrit) {
-            const critText = this.add.text(enemyPos.x, enemyPos.y - 30, 'CRITICAL!', {
+            const critText = this.add.text(enemyPos.x, enemyPos.y - 30, '暴擊！', {
               fontSize: '10px',
               color: '#ffcc00',
               fontFamily: 'monospace',
@@ -681,7 +731,7 @@ export class BattleScene extends Phaser.Scene {
 
           // "SUPER EFFECTIVE!" text
           if (result.isAdvantage) {
-            const seText = this.add.text(enemyPos.x, enemyPos.y - 20, 'SUPER EFFECTIVE!', {
+            const seText = this.add.text(enemyPos.x, enemyPos.y - 20, '屬性克制！', {
               fontSize: '10px',
               color: '#ff8800',
               fontFamily: 'monospace',
@@ -702,6 +752,7 @@ export class BattleScene extends Phaser.Scene {
 
         if (result.targetKilled) {
           AudioManager.playSFX('enemy_defeat');
+          screenShake(this, 0.003, 60);
           await this.enemyRenderer.animateDeath(result.targetId);
         }
 
@@ -715,7 +766,7 @@ export class BattleScene extends Phaser.Scene {
 
   private async animateHeal(amount: number): Promise<void> {
     // "HEAL!" floating text (pink, matching HEART gem color)
-    const healLabel = this.add.text(GAME_WIDTH / 2, 220, 'HEAL!', {
+    const healLabel = this.add.text(GAME_WIDTH / 2, 220, '治療！', {
       fontSize: '14px',
       color: '#ff69b4',
       fontFamily: 'monospace',
@@ -732,7 +783,7 @@ export class BattleScene extends Phaser.Scene {
       onComplete: () => healLabel.destroy(),
     });
 
-    // Per-hero: green tint flash + green +amount number
+    // Per-hero: green tint flash + heal particles + green +amount number
     const healPromises: Promise<void>[] = [];
     for (const hero of this.battleManager.aliveHeroes) {
       healPromises.push(this.heroRenderer.animateHeal(hero.id));
@@ -740,6 +791,8 @@ export class BattleScene extends Phaser.Scene {
       const pos = this.heroRenderer.getHeroPosition(hero.id);
       if (pos) {
         showDamageNumber(this, pos.x, pos.y - 10, amount, { isHeal: true });
+        spawnHealParticles(this, pos.x, pos.y);
+        animateHealRing(this, pos.x, pos.y);
       }
     }
 
@@ -753,12 +806,28 @@ export class BattleScene extends Phaser.Scene {
   private async animateEnemyAttacks(results: EnemyAttackResult[]): Promise<void> {
     for (const result of results) {
       AudioManager.playSFX('enemy_hit');
+
+      // Check if this is a boss attack for stronger shake
+      const enemy = this.battleManager.enemies.find((e) => e.id === result.enemyId);
+      const isBoss = enemy?.isBoss ?? false;
+
       await this.heroRenderer.animateHit(result.targetId);
 
-      // Show damage on hero (we don't track hero positions precisely, use generic)
-      showDamageNumber(this, GAME_WIDTH / 2, 250, result.damage, {
-        color: '#ff4444',
-      });
+      // Red hit flash on hero
+      const heroPos = this.heroRenderer.getHeroPosition(result.targetId);
+      if (heroPos) {
+        spawnHeroHitFlash(this, heroPos.x, heroPos.y);
+        showDamageNumber(this, heroPos.x, heroPos.y, result.damage, {
+          color: '#ff4444',
+        });
+      } else {
+        showDamageNumber(this, GAME_WIDTH / 2, 250, result.damage, {
+          color: '#ff4444',
+        });
+      }
+
+      // Screen shake
+      screenShake(this, isBoss ? 0.008 : 0.003, isBoss ? 200 : 100);
 
       this.heroRenderer.updateAll(this.battleManager.heroes);
       await this.delay(300);

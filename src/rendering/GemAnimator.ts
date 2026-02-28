@@ -102,16 +102,30 @@ export function animateDestroy(
 }
 
 function spawnDestroyParticles(scene: Phaser.Scene, x: number, y: number, color: number): void {
-  const count = 6;
+  // White flash at destruction point
+  const flash = scene.add.rectangle(x, y, 8, 8, 0xffffff);
+  flash.setAlpha(0.8);
+  scene.tweens.add({
+    targets: flash,
+    alpha: 0,
+    scaleX: 0,
+    scaleY: 0,
+    duration: 100,
+    onComplete: () => flash.destroy(),
+  });
+
+  // Colored particles with varied sizes and slight gravity
+  const count = 10;
   for (let i = 0; i < count; i++) {
-    const angle = (Math.PI * 2 * i) / count;
-    const speed = 30 + Math.random() * 30;
-    const px = scene.add.rectangle(x, y, 3, 3, color);
+    const angle = (Math.PI * 2 * i) / count + Math.random() * 0.3;
+    const speed = 25 + Math.random() * 35;
+    const size = 2 + Math.floor(Math.random() * 3);
+    const px = scene.add.rectangle(x, y, size, size, color);
 
     scene.tweens.add({
       targets: px,
       x: x + Math.cos(angle) * speed,
-      y: y + Math.sin(angle) * speed,
+      y: y + Math.sin(angle) * speed + 8, // slight gravity
       alpha: 0,
       scaleX: 0,
       scaleY: 0,

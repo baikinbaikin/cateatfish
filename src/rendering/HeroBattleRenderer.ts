@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
 import { BattleHero } from '../battle/BattleManager';
-import { GAME_WIDTH, GEM_COLOR_HEX } from '../constants';
+import { GAME_WIDTH } from '../constants';
 import { HealthBar } from '../ui/HealthBar';
+import { HERO_DATABASE } from '../data/HeroDatabase';
 
 interface HeroDisplay {
-  sprite: Phaser.GameObjects.Rectangle;
+  sprite: Phaser.GameObjects.Sprite;
   nameText: Phaser.GameObjects.Text;
   healthBar: HealthBar;
   hpText: Phaser.GameObjects.Text;
@@ -30,9 +31,12 @@ export class HeroBattleRenderer {
       const x = startX + i * spacing;
       const y = 250;
 
-      const color = GEM_COLOR_HEX[hero.color] ?? 0x888888;
-      const sprite = this.scene.add.rectangle(x, y, 32, 32, color)
-        .setStrokeStyle(1, 0xffffff);
+      // Determine texture key: hero_0 through hero_7 based on HERO_DATABASE index
+      const heroIndex = HERO_DATABASE.findIndex((h) => h.id === hero.id);
+      const textureKey = heroIndex >= 0 ? `hero_${heroIndex}` : 'hero_0';
+
+      const sprite = this.scene.add.sprite(x, y, textureKey);
+      sprite.setDisplaySize(32, 32);
 
       const nameText = this.scene.add.text(x, y - 24, hero.name, {
         fontSize: '9px',
@@ -98,12 +102,11 @@ export class HeroBattleRenderer {
     if (!display) return;
 
     return new Promise((resolve) => {
-      this.scene.tweens.add({
-        targets: display.sprite,
-        fillColor: { from: 0x2ecc71, to: display.sprite.fillColor },
-        duration: 200,
-        yoyo: true,
-        onComplete: () => resolve(),
+      // Green tint flash
+      display.sprite.setTint(0x2ecc71);
+      this.scene.time.delayedCall(200, () => {
+        display.sprite.clearTint();
+        resolve();
       });
     });
   }

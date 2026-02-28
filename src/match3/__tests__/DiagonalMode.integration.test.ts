@@ -67,7 +67,7 @@ describe('Diagonal Mode Integration', () => {
       // creates a horizontal run.
 
       const R = GemColor.RED, B = GemColor.BLUE, G = GemColor.GREEN;
-      const Y = GemColor.YELLOW, P = GemColor.PURPLE, H = GemColor.HEART;
+      const Y = GemColor.YELLOW, P = GemColor.PURPLE;
 
       // Build a controlled board:
       // Row 0: R R G Y P B G    ← col 2 = G
@@ -75,9 +75,6 @@ describe('Diagonal Mode Integration', () => {
       // After diagonal swap (0,2)↔(1,3): row 0 becomes R R R Y P B G → match!
       const row0: GemColor[] = [R, R, G, Y, P, B, G];
       const row1: GemColor[] = [B, P, B, R, Y, B, P];
-      // Fill remaining rows with non-matching pattern
-      const filler = (): GemColor[] => [R, B, G, Y, P, R, B];
-
       const colors: GemColor[][] = [
         row0, row1,
         [G, Y, P, R, B, G, Y],

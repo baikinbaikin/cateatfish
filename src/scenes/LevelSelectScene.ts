@@ -32,7 +32,7 @@ export class LevelSelectScene extends Phaser.Scene {
     // === Fixed header (y=0~90) ===
     this.add.rectangle(180, 45, 360, 90, 0x1a1a2e).setDepth(10);
 
-    this.add.text(GAME_WIDTH / 2, 30, 'SELECT LEVEL', {
+    this.add.text(GAME_WIDTH / 2, 30, '選擇關卡', {
       fontSize: '20px',
       color: '#ffffff',
       fontFamily: 'monospace',
@@ -40,7 +40,7 @@ export class LevelSelectScene extends Phaser.Scene {
     }).setOrigin(0.5).setDepth(11);
 
     // Team button
-    const teamBtn = this.add.text(GAME_WIDTH - 20, 28, 'TEAM >', {
+    const teamBtn = this.add.text(GAME_WIDTH - 20, 28, '隊伍 >', {
       fontSize: '12px',
       color: '#44ccff',
       fontFamily: 'monospace',
@@ -69,7 +69,7 @@ export class LevelSelectScene extends Phaser.Scene {
     }).setOrigin(0.5).setDepth(11);
 
     // Gold display
-    this.add.text(GAME_WIDTH - 20, 8, `Gold: ${GameState.gold}`, {
+    this.add.text(GAME_WIDTH - 20, 8, `金幣: ${GameState.gold}`, {
       fontSize: '11px',
       color: '#f1c40f',
       fontFamily: 'monospace',
@@ -117,7 +117,7 @@ export class LevelSelectScene extends Phaser.Scene {
       // Wave count + suggested level
       const infoColor = unlocked ? '#888888' : '#444444';
       const sugLvl = level.suggestedLevel ? `  Lv.${level.suggestedLevel}` : '';
-      const infoText = this.add.text(60, y + 28, `${level.waves.length} waves${sugLvl}`, {
+      const infoText = this.add.text(60, y + 28, `${level.waves.length} 波${sugLvl}`, {
         fontSize: '9px',
         color: infoColor,
         fontFamily: 'monospace',
@@ -127,7 +127,7 @@ export class LevelSelectScene extends Phaser.Scene {
       const rewardColor = unlocked ? '#aaaaaa' : '#444444';
       const goldR = level.goldReward ?? 0;
       const expR = level.expReward ?? 0;
-      const rewardText = this.add.text(60, y + 42, `${goldR}G  ${expR}EXP`, {
+      const rewardText = this.add.text(60, y + 42, `${goldR}金  ${expR}經驗`, {
         fontSize: '8px',
         color: rewardColor,
         fontFamily: 'monospace',
@@ -169,7 +169,7 @@ export class LevelSelectScene extends Phaser.Scene {
 
     // === Bottom hint (fixed) ===
     this.add.rectangle(180, GAME_HEIGHT - 25, 360, 50, 0x1a1a2e).setDepth(10);
-    this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - 30, 'Clear a level to unlock the next!', {
+    this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - 30, '通關以解鎖下一關！', {
       fontSize: '9px',
       color: '#555555',
       fontFamily: 'monospace',

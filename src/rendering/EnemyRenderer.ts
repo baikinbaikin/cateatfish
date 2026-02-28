@@ -1,15 +1,16 @@
 import Phaser from 'phaser';
 import { BattleEnemy } from '../battle/BattleManager';
-import { GAME_WIDTH, GEM_COLOR_HEX } from '../constants';
+import { GAME_WIDTH } from '../constants';
 import { HealthBar } from '../ui/HealthBar';
 import { CountdownBadge } from '../ui/CountdownBadge';
 
 interface EnemyDisplay {
   container: Phaser.GameObjects.Container;
-  sprite: Phaser.GameObjects.Rectangle;
+  sprite: Phaser.GameObjects.Sprite;
   nameText: Phaser.GameObjects.Text;
   healthBar: HealthBar;
   countdownBadge: CountdownBadge;
+  idleTween?: Phaser.Tweens.Tween;
 }
 
 export class EnemyRenderer {
@@ -32,23 +33,28 @@ export class EnemyRenderer {
 
       const container = this.scene.add.container(0, 0);
 
-      // Enemy sprite (colored rectangle placeholder)
-      const color = GEM_COLOR_HEX[enemy.color] ?? 0x555555;
-      const sprite = this.scene.add.rectangle(x, y, 40, 40, color)
-        .setStrokeStyle(1, 0xffffff);
-      if (enemy.isBoss) {
+      // Determine texture key from defId
+      const textureKey = this.scene.textures.exists(`enemy_${enemy.defId}`)
+        ? `enemy_${enemy.defId}`
+        : 'enemy_default';
+
+      const isBoss = enemy.isBoss;
+      const size = isBoss ? 48 : 32;
+      const sprite = this.scene.add.sprite(x, y, textureKey);
+      sprite.setDisplaySize(size, size);
+      if (isBoss) {
         sprite.setScale(1.3);
       }
 
       // Name
-      const nameText = this.scene.add.text(x, y - 32, enemy.name, {
+      const nameText = this.scene.add.text(x, y - (isBoss ? 40 : 28), enemy.name, {
         fontSize: '8px',
         color: '#cccccc',
         fontFamily: 'monospace',
       }).setOrigin(0.5);
 
       // HP bar
-      const healthBar = new HealthBar(this.scene, x - 20, y + 28, 40, 4);
+      const healthBar = new HealthBar(this.scene, x - 20, y + (isBoss ? 36 : 24), 40, 4);
       healthBar.update(enemy.hp, enemy.maxHp);
 
       // Countdown badge
@@ -57,12 +63,23 @@ export class EnemyRenderer {
 
       container.add([sprite, nameText]);
 
+      // Idle floating animation
+      const idleTween = this.scene.tweens.add({
+        targets: sprite,
+        y: y - 2,
+        duration: 1500,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+
       this.displays.set(enemy.id, {
         container,
         sprite,
         nameText,
         healthBar,
         countdownBadge,
+        idleTween,
       });
     });
   }
@@ -76,7 +93,7 @@ export class EnemyRenderer {
 
     // Enraged boss: red tint
     if (enemy.enraged && enemy.hp > 0) {
-      display.sprite.setFillStyle(0xcc0000);
+      display.sprite.setTint(0xcc0000);
     }
 
     // Fade out dead enemies
@@ -91,7 +108,7 @@ export class EnemyRenderer {
     if (!display) return;
 
     // Red tint + scale pulse
-    display.sprite.setFillStyle(0xcc0000);
+    display.sprite.setTint(0xcc0000);
 
     return new Promise((resolve) => {
       this.scene.tweens.add({
@@ -124,6 +141,18 @@ export class EnemyRenderer {
     if (!display) return;
 
     return new Promise((resolve) => {
+      // White flash
+      display.sprite.setTint(0xffffff);
+      this.scene.time.delayedCall(50, () => {
+        // Restore tint (keep red if enraged)
+        if (display.sprite.getData('enraged')) {
+          display.sprite.setTint(0xcc0000);
+        } else {
+          display.sprite.clearTint();
+        }
+      });
+
+      // Knockback
       this.scene.tweens.add({
         targets: display.sprite,
         x: display.sprite.x + 5,
@@ -132,6 +161,9 @@ export class EnemyRenderer {
         repeat: 2,
         onComplete: () => resolve(),
       });
+
+      // Impact sparks
+      this.spawnImpactSparks(display.sprite.x, display.sprite.y);
     });
   }
 
@@ -139,21 +171,92 @@ export class EnemyRenderer {
     const display = this.displays.get(enemyId);
     if (!display) return;
 
+    // Stop idle tween
+    if (display.idleTween) {
+      display.idleTween.stop();
+    }
+
     return new Promise((resolve) => {
+      // White flash
+      display.sprite.setTint(0xffffff);
+
+      // Shake
       this.scene.tweens.add({
-        targets: [display.sprite, display.nameText],
-        alpha: 0,
-        scaleX: 0,
-        scaleY: 0,
-        duration: 300,
-        ease: 'Power2',
-        onComplete: () => resolve(),
+        targets: display.sprite,
+        x: display.sprite.x + 3,
+        duration: 50,
+        yoyo: true,
+        repeat: 3,
+      });
+
+      // Expand and fade after shake
+      this.scene.time.delayedCall(150, () => {
+        display.sprite.clearTint();
+
+        // Death particles
+        this.spawnDeathParticles(display.sprite.x, display.sprite.y, display.sprite.tintTopLeft || 0x888888);
+
+        this.scene.tweens.add({
+          targets: [display.sprite, display.nameText],
+          alpha: 0,
+          scaleX: 1.5,
+          scaleY: 1.5,
+          duration: 400,
+          ease: 'Power2',
+          onComplete: () => resolve(),
+        });
       });
     });
   }
 
+  private spawnImpactSparks(x: number, y: number): void {
+    const count = 5;
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+      const speed = 15 + Math.random() * 15;
+      const size = 2 + Math.floor(Math.random() * 2);
+      const color = Math.random() > 0.5 ? 0xffffff : 0xffcc00;
+      const px = this.scene.add.rectangle(x, y, size, size, color);
+
+      this.scene.tweens.add({
+        targets: px,
+        x: x + Math.cos(angle) * speed,
+        y: y + Math.sin(angle) * speed,
+        alpha: 0,
+        scaleX: 0,
+        scaleY: 0,
+        duration: 200 + Math.random() * 100,
+        ease: 'Power2',
+        onComplete: () => px.destroy(),
+      });
+    }
+  }
+
+  private spawnDeathParticles(x: number, y: number, color: number): void {
+    const count = 14;
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count;
+      const speed = 25 + Math.random() * 30;
+      const size = 2 + Math.floor(Math.random() * 2);
+      const px = this.scene.add.rectangle(x, y, size, size, color);
+
+      this.scene.tweens.add({
+        targets: px,
+        x: x + Math.cos(angle) * speed,
+        y: y + Math.sin(angle) * speed + 10, // slight gravity
+        alpha: 0,
+        scaleX: 0,
+        scaleY: 0,
+        duration: 400 + Math.random() * 200,
+        ease: 'Power2',
+        onComplete: () => px.destroy(),
+      });
+    }
+  }
+
   private clearAll(): void {
     for (const display of this.displays.values()) {
+      if (display.idleTween) display.idleTween.stop();
       display.container.destroy();
       display.sprite.destroy();
       display.nameText.destroy();

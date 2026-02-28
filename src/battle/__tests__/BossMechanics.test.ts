@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { BattleManager, BattleHero } from '../BattleManager';
 import { LevelDef } from '../WaveManager';
-import { GemColor, CRIT_RATE_BASE, CRIT_MULTIPLIER_DEFAULT } from '../../constants';
+import { GemColor } from '../../constants';
 import { MatchType } from '../../match3/MatchDetector';
 
 const bossLevel: LevelDef = {

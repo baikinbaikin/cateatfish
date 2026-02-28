@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH, GEM_COLOR_HEX, GEM_COLOR_NAMES } from '../constants';
-import { getHeroDef, HeroRarity, HeroClass } from '../data/HeroDatabase';
+import { GAME_WIDTH, GEM_COLOR_DISPLAY } from '../constants';
+import { getHeroDef, HERO_DATABASE, HeroRarity, HeroClass } from '../data/HeroDatabase';
 import { GameState } from '../data/GameState';
 import { saveGame } from '../data/SaveManager';
 import {
@@ -14,11 +14,11 @@ import {
 import { AudioManager } from '../audio/AudioManager';
 
 const RARITY_NAMES: Record<HeroRarity, string> = {
-  [HeroRarity.COMMON]: 'Common',
-  [HeroRarity.UNCOMMON]: 'Uncommon',
-  [HeroRarity.RARE]: 'Rare',
-  [HeroRarity.EPIC]: 'Epic',
-  [HeroRarity.LEGENDARY]: 'Legendary',
+  [HeroRarity.COMMON]: '普通',
+  [HeroRarity.UNCOMMON]: '優良',
+  [HeroRarity.RARE]: '稀有',
+  [HeroRarity.EPIC]: '史詩',
+  [HeroRarity.LEGENDARY]: '傳說',
 };
 
 const RARITY_COLORS: Record<HeroRarity, string> = {
@@ -30,12 +30,12 @@ const RARITY_COLORS: Record<HeroRarity, string> = {
 };
 
 const CLASS_NAMES: Record<HeroClass, string> = {
-  [HeroClass.WARRIOR]: 'Warrior',
-  [HeroClass.MAGE]: 'Mage',
-  [HeroClass.TANK]: 'Tank',
-  [HeroClass.HEALER]: 'Healer',
-  [HeroClass.RANGER]: 'Ranger',
-  [HeroClass.NOMAD]: 'Nomad',
+  [HeroClass.WARRIOR]: '戰士',
+  [HeroClass.MAGE]: '法師',
+  [HeroClass.TANK]: '坦克',
+  [HeroClass.HEALER]: '治療',
+  [HeroClass.RANGER]: '遊俠',
+  [HeroClass.NOMAD]: '遊牧',
 };
 
 export class HeroDetailScene extends Phaser.Scene {
@@ -89,8 +89,13 @@ export class HeroDetailScene extends Phaser.Scene {
     });
 
     // === Hero Avatar ===
-    const colorHex = GEM_COLOR_HEX[def.color] ?? 0x888888;
-    this.add.rectangle(GAME_WIDTH / 2, 90, 64, 64, colorHex)
+    const heroIndex = HERO_DATABASE.findIndex((h) => h.id === this.heroId);
+    const textureKey = heroIndex >= 0 ? `hero_${heroIndex}` : 'hero_0';
+    const avatarSprite = this.add.sprite(GAME_WIDTH / 2, 90, textureKey);
+    avatarSprite.setDisplaySize(64, 64);
+    // Border around avatar
+    this.add.rectangle(GAME_WIDTH / 2, 90, 68, 68)
+      .setFillStyle(0x000000, 0)
       .setStrokeStyle(2, 0xffffff);
 
     // Name
@@ -105,7 +110,7 @@ export class HeroDetailScene extends Phaser.Scene {
     const rarityColor = RARITY_COLORS[def.rarity];
     const rarityName = RARITY_NAMES[def.rarity];
     const className = CLASS_NAMES[def.heroClass];
-    const colorName = GEM_COLOR_NAMES[def.color]?.toUpperCase() ?? '???';
+    const colorName = GEM_COLOR_DISPLAY[def.color] ?? '???';
 
     this.add.text(GAME_WIDTH / 2, 162, `${rarityName} ${className}  ·  ${colorName}`, {
       fontSize: '10px',
@@ -125,14 +130,14 @@ export class HeroDetailScene extends Phaser.Scene {
     this.add.rectangle(GAME_WIDTH / 2, 260, 280, 80, 0x1a1a30)
       .setStrokeStyle(1, 0x333355);
 
-    this.add.text(70, 232, 'ATK', {
+    this.add.text(70, 232, '攻擊', {
       fontSize: '10px', color: '#888888', fontFamily: 'monospace',
     });
     this.atkText = this.add.text(70, 248, '', {
       fontSize: '18px', color: '#ff6644', fontFamily: 'monospace', fontStyle: 'bold',
     });
 
-    this.add.text(200, 232, 'HP', {
+    this.add.text(200, 232, '生命', {
       fontSize: '10px', color: '#888888', fontFamily: 'monospace',
     });
     this.hpText = this.add.text(200, 248, '', {
@@ -150,7 +155,7 @@ export class HeroDetailScene extends Phaser.Scene {
     }
 
     // === EXP Bar ===
-    this.add.text(GAME_WIDTH / 2, 320, 'EXP', {
+    this.add.text(GAME_WIDTH / 2, 320, '經驗', {
       fontSize: '10px', color: '#888888', fontFamily: 'monospace',
     }).setOrigin(0.5);
 
@@ -198,7 +203,7 @@ export class HeroDetailScene extends Phaser.Scene {
         this.refreshUI();
 
         // Level up flash
-        const flash = this.add.text(GAME_WIDTH / 2, 195, 'LEVEL UP!', {
+        const flash = this.add.text(GAME_WIDTH / 2, 195, '升級成功！', {
           fontSize: '16px',
           color: '#ffcc00',
           fontFamily: 'monospace',
@@ -229,13 +234,13 @@ export class HeroDetailScene extends Phaser.Scene {
     const hp = scaledHp(def.baseHp, inst.level);
     const isMax = inst.level >= MAX_LEVEL;
 
-    this.levelText.setText(`Lv.${inst.level}${isMax ? ' MAX' : ''}`);
+    this.levelText.setText(`Lv.${inst.level}${isMax ? ' 滿級' : ''}`);
     this.atkText.setText(`${atk}`);
     this.hpText.setText(`${hp}`);
 
     // EXP bar
     if (isMax) {
-      this.expText.setText('MAX');
+      this.expText.setText('滿級');
       this.expBar.setSize(238, 10);
       this.expBar.setFillStyle(0xffcc00);
     } else {
@@ -247,7 +252,7 @@ export class HeroDetailScene extends Phaser.Scene {
     }
 
     // Gold
-    this.goldText.setText(`Gold: ${GameState.gold}`);
+    this.goldText.setText(`金幣: ${GameState.gold}`);
 
     // Cost / button
     if (isMax) {
@@ -257,7 +262,7 @@ export class HeroDetailScene extends Phaser.Scene {
     } else {
       const cost = levelUpGoldCost(inst.level, def.rarity);
       const canUp = canLevelUp(inst, def.rarity, GameState.gold);
-      this.costText.setText(`升級需要: ${cost} Gold`);
+      this.costText.setText(`升級需要: ${cost} 金幣`);
       this.levelUpBtn.setAlpha(canUp ? 1 : 0.4);
       this.levelUpBtn.setColor(canUp ? '#ffcc00' : '#666666');
     }

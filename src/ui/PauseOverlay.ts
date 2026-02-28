@@ -31,7 +31,7 @@ export class PauseOverlay {
     this.container.add(panel);
 
     // "PAUSED" title
-    const title = scene.add.text(panelX, panelY - 85, 'PAUSED', {
+    const title = scene.add.text(panelX, panelY - 85, '暫停', {
       fontSize: '20px',
       color: '#ffffff',
       fontFamily: 'monospace',
@@ -40,7 +40,7 @@ export class PauseOverlay {
     this.container.add(title);
 
     // Music toggle
-    const musicLabel = scene.add.text(panelX - 70, panelY - 45, 'Music', {
+    const musicLabel = scene.add.text(panelX - 70, panelY - 45, '音樂', {
       fontSize: '12px',
       color: '#aaaaaa',
       fontFamily: 'monospace',
@@ -61,7 +61,7 @@ export class PauseOverlay {
     this.container.add(this.musicToggle);
 
     // SFX toggle
-    const sfxLabel = scene.add.text(panelX - 70, panelY - 20, 'SFX', {
+    const sfxLabel = scene.add.text(panelX - 70, panelY - 20, '音效', {
       fontSize: '12px',
       color: '#aaaaaa',
       fontFamily: 'monospace',
@@ -82,7 +82,7 @@ export class PauseOverlay {
     this.container.add(this.sfxToggle);
 
     // RESUME button
-    const resumeBtn = scene.add.text(panelX, panelY + 25, '[ RESUME ]', {
+    const resumeBtn = scene.add.text(panelX, panelY + 25, '[ 繼續 ]', {
       fontSize: '16px',
       color: '#2ecc71',
       fontFamily: 'monospace',
@@ -98,7 +98,7 @@ export class PauseOverlay {
     this.container.add(resumeBtn);
 
     // EXIT button
-    const exitBtn = scene.add.text(panelX, panelY + 65, '[ EXIT ]', {
+    const exitBtn = scene.add.text(panelX, panelY + 65, '[ 離開 ]', {
       fontSize: '16px',
       color: '#e74c3c',
       fontFamily: 'monospace',
@@ -135,7 +135,7 @@ export class PauseOverlay {
   }
 
   private musicToggleText(): string {
-    return AudioManager.isMusicMuted ? '[OFF]' : '[ON]';
+    return AudioManager.isMusicMuted ? '[關]' : '[開]';
   }
 
   private musicToggleColor(): string {
@@ -143,7 +143,7 @@ export class PauseOverlay {
   }
 
   private sfxToggleText(): string {
-    return AudioManager.isSfxMuted ? '[OFF]' : '[ON]';
+    return AudioManager.isSfxMuted ? '[關]' : '[開]';
   }
 
   private sfxToggleColor(): string {

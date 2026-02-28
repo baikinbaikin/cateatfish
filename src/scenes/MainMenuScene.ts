@@ -14,7 +14,7 @@ export class MainMenuScene extends Phaser.Scene {
     AudioManager.playBGM('menu');
 
     // Title
-    this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 - 20, 'MATCH LAND', {
+    this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 - 20, '配對之地', {
       fontSize: '32px',
       color: '#ffffff',
       fontFamily: 'monospace',
@@ -22,7 +22,7 @@ export class MainMenuScene extends Phaser.Scene {
     }).setOrigin(0.5);
 
     // Subtitle
-    this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 + 20, 'Pixel Match-3 RPG', {
+    this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 3 + 20, '像素三消 RPG', {
       fontSize: '12px',
       color: '#aaaaaa',
       fontFamily: 'monospace',
@@ -48,7 +48,7 @@ export class MainMenuScene extends Phaser.Scene {
     }
 
     // Team button
-    const teamBtn = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 25, '[ TEAM ]', {
+    const teamBtn = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 25, '[ 隊伍 ]', {
       fontSize: '16px',
       color: '#44ccff',
       fontFamily: 'monospace',
@@ -66,7 +66,7 @@ export class MainMenuScene extends Phaser.Scene {
     });
 
     // Start button
-    const startBtn = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 60, '[ START ]', {
+    const startBtn = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 60, '[ 開始 ]', {
       fontSize: '22px',
       color: '#ffcc00',
       fontFamily: 'monospace',
