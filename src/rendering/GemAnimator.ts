@@ -47,6 +47,12 @@ export function animateMatchHighlight(
       return;
     }
 
+    // Kill existing tweens (e.g. matched visual pulse) and reset state
+    for (const sprite of sprites) {
+      scene.tweens.killTweensOf(sprite);
+      sprite.setAlpha(1);
+    }
+
     // Flash matched gems
     for (const sprite of sprites) {
       scene.tweens.add({
@@ -75,6 +81,10 @@ export function animateDestroy(
 
     let done = 0;
     for (const sprite of sprites) {
+      // Kill existing tweens (e.g. matched visual pulse, bomb pulse)
+      scene.tweens.killTweensOf(sprite);
+      sprite.setAlpha(1);
+
       // Spawn particles
       if (gemColors) {
         const tileId = sprite.getData('tileId') as number;

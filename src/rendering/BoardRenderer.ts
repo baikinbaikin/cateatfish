@@ -182,6 +182,7 @@ export class BoardRenderer {
     const fillPromises: Promise<void>[] = [];
     for (const tile of step.fillResult.newTiles) {
       const sprite = this.createSpriteForTile(tile);
+      sprite.setAlpha(0); // prevent 1-frame flash before animateFillIn repositions
       const target = this.tileToScreen(tile.row, tile.col);
       fillPromises.push(animateFillIn(this.scene, sprite, target.y, tile.row + 1));
     }
