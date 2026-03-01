@@ -18,7 +18,9 @@ import { TimerBar } from '../ui/TimerBar';
 import { ComboDisplay } from '../ui/ComboDisplay';
 import { showDamageNumber } from '../ui/DamageNumber';
 import { PauseOverlay } from '../ui/PauseOverlay';
+import { TutorialOverlay } from '../ui/TutorialOverlay';
 import { AudioManager } from '../audio/AudioManager';
+import { saveGame } from '../data/SaveManager';
 import { EventBus } from '../utils/EventBus';
 import {
   screenShake,
@@ -31,6 +33,7 @@ import {
   animateEnrageShockwave,
 } from '../rendering/BattleVFX';
 import { findBestMove } from '../battle/AutoPlayBot';
+import { injectTutorialBoard } from '../match3/TutorialBoardSetup';
 
 type ScenePhase = 'PLAYER' | 'RESOLVING' | 'ENEMY' | 'RESULT';
 
@@ -80,6 +83,11 @@ export class BattleScene extends Phaser.Scene {
   // Timer warning SFX debounce
   private timerWarningPlayed: boolean = false;
 
+  // Tutorial state
+  private tutorialOverlay: TutorialOverlay | null = null;
+  private tutorialStep: number | null = null;
+  tutorialActive: boolean = false;
+
   constructor() {
     super({ key: 'BattleScene' });
   }
@@ -103,6 +111,9 @@ export class BattleScene extends Phaser.Scene {
     this.timerWarningPlayed = false;
     this.autoMoveScheduled = false;
     this.autoRoundCount = 0;
+    this.tutorialOverlay = null;
+    this.tutorialStep = null;
+    this.tutorialActive = false;
 
     const levelDef = getLevelDef(this.levelId);
     if (!levelDef) {
@@ -169,6 +180,13 @@ export class BattleScene extends Phaser.Scene {
     this.board.init();
     this.boardRenderer = new BoardRenderer(this, this.board);
     this.boardRenderer.createSprites();
+
+    // Tutorial setup — inject board + overlay for first Level 1
+    if (this.levelId === 1 && !GameState.tutorialCompleted && !this.autoPlay) {
+      this.injectTutorialBoard();
+      this.boardRenderer.createSprites();
+      this.setupTutorial();
+    }
 
     // Chain timer + combo
     this.chainTimer = new ChainTimer();
@@ -446,6 +464,21 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
+    // Tutorial: restrict to allowed swap only
+    if (this.tutorialActive && this.tutorialStep !== 2) {
+      const allowed = this.getTutorialAllowedSwap();
+      if (allowed) {
+        const matchForward = tileA.row === allowed.r1 && tileA.col === allowed.c1
+          && tileB.row === allowed.r2 && tileB.col === allowed.c2;
+        const matchReverse = tileA.row === allowed.r2 && tileA.col === allowed.c2
+          && tileB.row === allowed.r1 && tileB.col === allowed.c1;
+        if (!matchForward && !matchReverse) {
+          this.selectTile(tileB);
+          return;
+        }
+      }
+    }
+
     this.inputLocked = true;
 
     const swapped = this.board.swap(tileA, tileB, this.diagonalMode);
@@ -507,10 +540,27 @@ export class BattleScene extends Phaser.Scene {
     }
 
     if (this.chainTimer.state === 'idle') {
-      this.chainTimer.start();
+      // Tutorial: don't start timer in steps 1 & 2
+      if (!(this.tutorialActive && (this.tutorialStep === 1 || this.tutorialStep === 2))) {
+        this.chainTimer.start();
+      }
     }
 
     this.comboDisplay.show(this.comboTracker.count, this.comboTracker.multiplier);
+
+    // Tutorial: advance steps after successful match
+    if (this.tutorialActive) {
+      if (this.tutorialStep === 1) {
+        this.inputLocked = true;
+        this.tutorialStep = 2;
+        this.time.delayedCall(800, () => this.tutorialOverlay?.show(2));
+        return;
+      }
+      if (this.tutorialStep === 3) {
+        this.time.delayedCall(500, () => this.endTutorial(false));
+      }
+    }
+
     this.inputLocked = false;
   }
 
@@ -920,5 +970,59 @@ export class BattleScene extends Phaser.Scene {
     this.timerBar?.destroy();
     this.comboDisplay?.destroy();
     this.pauseOverlay?.destroy();
+    this.tutorialOverlay?.destroy();
+  }
+
+  /** Delegates to shared tutorial board setup utility. */
+  private injectTutorialBoard(): void {
+    injectTutorialBoard(this.board);
+  }
+
+  private setupTutorial(): void {
+    this.tutorialActive = true;
+    this.tutorialStep = 1;
+    this.inputLocked = true;
+
+    this.tutorialOverlay = new TutorialOverlay(this, this.boardRenderer, {
+      onComplete: () => this.endTutorial(false),
+      onSkip: () => this.endTutorial(true),
+      onStepAdvance: (_from: number, to: number) => {
+        this.tutorialStep = to;
+        this.tutorialOverlay?.show(to as 1 | 2 | 3);
+        if (to !== 2) {
+          this.inputLocked = false;
+        }
+      },
+    });
+
+    this.time.delayedCall(500, () => {
+      this.tutorialOverlay?.show(1);
+      this.inputLocked = false;
+    });
+  }
+
+  private endTutorial(skipped: boolean): void {
+    if (!this.tutorialActive) return;
+    this.tutorialActive = false;
+    this.tutorialStep = null;
+    this.tutorialOverlay?.hide();
+    this.tutorialOverlay?.destroy();
+    this.tutorialOverlay = null;
+    GameState.tutorialCompleted = true;
+    saveGame();
+    this.inputLocked = false;
+
+    if (skipped) {
+      // Reset chain state so player starts fresh
+      this.chainTimer.reset();
+      this.comboTracker.reset();
+      this.pendingMatches = [];
+    }
+  }
+
+  private getTutorialAllowedSwap(): { r1: number; c1: number; r2: number; c2: number } | null {
+    if (this.tutorialStep === 1) return { r1: 2, c1: 3, r2: 3, c2: 3 };
+    if (this.tutorialStep === 3) return { r1: 5, c1: 3, r2: 5, c2: 4 };
+    return null;
   }
 }

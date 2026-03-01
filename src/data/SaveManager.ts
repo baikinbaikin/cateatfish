@@ -19,6 +19,7 @@ function migrateSaveData(data: GameStateData): GameStateData {
     data.selectedPartyIds = (data.heroIds ?? []).slice(0, MAX_PARTY_SIZE);
   }
   if (!data.heroInstances) data.heroInstances = {};
+  if (data.tutorialCompleted === undefined) data.tutorialCompleted = true; // existing saves = returning player
   return data;
 }
 

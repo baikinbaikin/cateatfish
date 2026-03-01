@@ -12,6 +12,7 @@ export interface GameStateData {
   version: string;
   musicVolume: number;  // 0.0~1.0
   sfxVolume: number;    // 0.0~1.0
+  tutorialCompleted: boolean;
 }
 
 const INITIAL_STATE: GameStateData = {
@@ -24,6 +25,7 @@ const INITIAL_STATE: GameStateData = {
   version: '0.5.0',
   musicVolume: DEFAULT_MUSIC_VOLUME,
   sfxVolume: DEFAULT_SFX_VOLUME,
+  tutorialCompleted: false,
 };
 
 class GameStateManager {
@@ -63,6 +65,14 @@ class GameStateManager {
 
   set sfxVolume(v: number) {
     this._state.sfxVolume = Math.max(0, Math.min(1, v));
+  }
+
+  get tutorialCompleted(): boolean {
+    return this._state.tutorialCompleted;
+  }
+
+  set tutorialCompleted(v: boolean) {
+    this._state.tutorialCompleted = v;
   }
 
   addGold(amount: number): void {
