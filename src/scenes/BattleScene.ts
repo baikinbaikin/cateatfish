@@ -30,6 +30,7 @@ import {
   animateWaveTransition,
   animateEnrageShockwave,
 } from '../rendering/BattleVFX';
+import { findBestMove } from '../battle/AutoPlayBot';
 
 type ScenePhase = 'PLAYER' | 'RESOLVING' | 'ENEMY' | 'RESULT';
 
@@ -67,6 +68,12 @@ export class BattleScene extends Phaser.Scene {
   // Battle elapsed time tracking
   private battleElapsedMs: number = 0;
 
+  // Auto-play state
+  private autoPlay: boolean = false;
+  private autoPlayAll: boolean = false;
+  private autoMoveScheduled: boolean = false;
+  private autoRoundCount: number = 0;
+
   // Accumulated matches during chain timer
   private pendingMatches: MatchGroup[] = [];
 
@@ -77,8 +84,10 @@ export class BattleScene extends Phaser.Scene {
     super({ key: 'BattleScene' });
   }
 
-  init(data: { levelId?: number }): void {
+  init(data: { levelId?: number; autoPlay?: boolean; autoPlayAll?: boolean }): void {
     this.levelId = data.levelId ?? 1;
+    this.autoPlay = data.autoPlay ?? false;
+    this.autoPlayAll = data.autoPlayAll ?? false;
   }
 
   create(): void {
@@ -92,6 +101,8 @@ export class BattleScene extends Phaser.Scene {
     this.pendingPause = false;
     this.battleElapsedMs = 0;
     this.timerWarningPlayed = false;
+    this.autoMoveScheduled = false;
+    this.autoRoundCount = 0;
 
     const levelDef = getLevelDef(this.levelId);
     if (!levelDef) {
@@ -221,6 +232,17 @@ export class BattleScene extends Phaser.Scene {
       },
     });
 
+    // Auto-play setup: speed up chain timer + show indicator
+    if (this.autoPlay) {
+      (this.chainTimer as any)._duration = 500;
+      this.add.text(GAME_WIDTH - 10, 10, '🤖 自動試玩中', {
+        fontSize: '10px',
+        color: '#44ccff',
+        fontFamily: 'monospace',
+        fontStyle: 'bold',
+      }).setOrigin(1, 0);
+    }
+
     // Auto-pause on background / blur
     this.visibilityHandler = () => {
       if (document.hidden) this.requestPause();
@@ -250,6 +272,27 @@ export class BattleScene extends Phaser.Scene {
 
     if (this.chainTimer.state === 'expired') {
       this.onChainTimerExpired();
+      return;
+    }
+
+    // Auto-play: schedule a bot move when idle
+    if (this.autoPlay && this.chainTimer.state === 'idle' && !this.autoMoveScheduled) {
+      this.autoMoveScheduled = true;
+      this.time.delayedCall(400, () => {
+        if (this.phase !== 'PLAYER') { this.autoMoveScheduled = false; return; }
+        const aliveHeroColors = new Set(
+          this.battleManager.aliveHeroes.map((h) => h.color),
+        );
+        const move = findBestMove(this.board, this.diagonalMode, aliveHeroColors);
+        if (move) {
+          const tileA = this.board.getTile(move.fromRow, move.fromCol);
+          const tileB = this.board.getTile(move.toRow, move.toCol);
+          if (tileA && tileB) {
+            this.trySwap(tileA, tileB);
+          }
+        }
+        this.autoMoveScheduled = false;
+      });
     }
   }
 
@@ -551,6 +594,8 @@ export class BattleScene extends Phaser.Scene {
         levelId: this.levelId,
         elapsedMs: this.battleElapsedMs,
         allAlive,
+        autoPlay: this.autoPlay,
+        autoPlayAll: this.autoPlayAll,
       });
       return;
     }
@@ -567,7 +612,12 @@ export class BattleScene extends Phaser.Scene {
       this.phase = 'RESULT';
       await this.delay(500);
       this.cleanUp();
-      this.scene.start('BattleResultScene', { victory: false, levelId: this.levelId });
+      this.scene.start('BattleResultScene', {
+        victory: false,
+        levelId: this.levelId,
+        autoPlay: this.autoPlay,
+        autoPlayAll: this.autoPlayAll,
+      });
       return;
     }
 
@@ -582,6 +632,25 @@ export class BattleScene extends Phaser.Scene {
     this.comboTracker.reset();
     this.timerWarningPlayed = false;
     this.phase = 'PLAYER';
+
+    // Auto-play safety net
+    if (this.autoPlay) {
+      this.autoRoundCount++;
+      // After 15 rounds, weaken enemies to ensure progress
+      if (this.autoRoundCount >= 15) {
+        for (const enemy of this.battleManager.enemies) {
+          if (enemy.hp > 1) enemy.hp = 1;
+        }
+        this.enemyRenderer.updateAll(this.battleManager.enemies);
+      }
+      // Every 10 rounds, heal heroes to full
+      if (this.autoRoundCount % 10 === 0) {
+        for (const hero of this.battleManager.heroes) {
+          if (hero.hp > 0) hero.hp = hero.maxHp;
+        }
+        this.heroRenderer.updateAll(this.battleManager.heroes);
+      }
+    }
 
     if (this.pendingPause) {
       this.enterPause();

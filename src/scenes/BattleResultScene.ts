@@ -11,6 +11,8 @@ interface BattleResultData {
   levelId?: number;
   elapsedMs?: number;
   allAlive?: boolean;
+  autoPlay?: boolean;
+  autoPlayAll?: boolean;
 }
 
 export class BattleResultScene extends Phaser.Scene {
@@ -18,6 +20,8 @@ export class BattleResultScene extends Phaser.Scene {
   private levelId: number = 1;
   private elapsedMs: number = 0;
   private allAlive: boolean = false;
+  private autoPlay: boolean = false;
+  private autoPlayAll: boolean = false;
 
   constructor() {
     super({ key: 'BattleResultScene' });
@@ -28,6 +32,8 @@ export class BattleResultScene extends Phaser.Scene {
     this.levelId = data.levelId ?? 1;
     this.elapsedMs = data.elapsedMs ?? 0;
     this.allAlive = data.allAlive ?? false;
+    this.autoPlay = data.autoPlay ?? false;
+    this.autoPlayAll = data.autoPlayAll ?? false;
   }
 
   create(): void {
@@ -158,8 +164,8 @@ export class BattleResultScene extends Phaser.Scene {
       });
     });
 
-    // Retry button (on defeat)
-    if (!this.victory) {
+    // Retry button (on defeat, manual play only)
+    if (!this.victory && !this.autoPlay) {
       const retryBtn = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 100, '[ 重試 ]', {
         fontSize: '18px',
         color: '#ffcc00',
@@ -181,5 +187,80 @@ export class BattleResultScene extends Phaser.Scene {
         });
       });
     }
+
+    // Auto-play: auto-advance after 2 seconds
+    if (this.autoPlay) {
+      this.setupAutoAdvance(continueBtn);
+    }
+  }
+
+  private setupAutoAdvance(continueBtn: Phaser.GameObjects.Text): void {
+    const DELAY_MS = 2000;
+    const startTime = this.time.now;
+
+    // Countdown text
+    const countdownText = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 90, '', {
+      fontSize: '10px',
+      color: '#44ccff',
+      fontFamily: 'monospace',
+    }).setOrigin(0.5);
+
+    // Determine destination
+    const isAllComplete = this.autoPlayAll && this.levelId >= 12;
+    const nextLabel = this.autoPlayAll && !isAllComplete
+      ? `下一關 (Level ${this.levelId + 1})`
+      : '返回主城';
+
+    if (isAllComplete) {
+      this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 110, '🎉 全部通關！', {
+        fontSize: '14px',
+        color: '#ffcc00',
+        fontFamily: 'monospace',
+        fontStyle: 'bold',
+      }).setOrigin(0.5);
+    }
+
+    // Update countdown label
+    continueBtn.setText(`[ ${nextLabel} ]`);
+
+    // Timer event for auto-advance
+    const timerEvent = this.time.addEvent({
+      delay: 100,
+      loop: true,
+      callback: () => {
+        const elapsed = this.time.now - startTime;
+        const remaining = Math.max(0, DELAY_MS - elapsed);
+        countdownText.setText(`🤖 ${(remaining / 1000).toFixed(1)}s`);
+
+        if (remaining <= 0) {
+          timerEvent.destroy();
+          this.doAutoAdvance();
+        }
+      },
+    });
+
+    // Clicking continue also triggers immediate advance
+    continueBtn.removeAllListeners();
+    continueBtn.on('pointerdown', () => {
+      timerEvent.destroy();
+      this.doAutoAdvance();
+    });
+  }
+
+  private doAutoAdvance(): void {
+    this.cameras.main.fadeOut(300, 0, 0, 0);
+    this.cameras.main.once('camerafadeoutcomplete', () => {
+      if (this.autoPlayAll && this.levelId < 12) {
+        // Advance to next level
+        this.scene.start('BattleScene', {
+          levelId: this.levelId + 1,
+          autoPlay: true,
+          autoPlayAll: true,
+        });
+      } else {
+        // Single-level auto-play or all levels complete → main city
+        this.scene.start('MainCityScene');
+      }
+    });
   }
 }

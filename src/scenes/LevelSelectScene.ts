@@ -18,8 +18,15 @@ export class LevelSelectScene extends Phaser.Scene {
   private readonly ITEM_HEIGHT = 68;
   private readonly ITEM_START_Y = 0;
 
+  // Auto-play flag
+  private autoPlay: boolean = false;
+
   constructor() {
     super({ key: 'LevelSelectScene' });
+  }
+
+  init(data: { autoPlay?: boolean }): void {
+    this.autoPlay = data.autoPlay ?? false;
   }
 
   create(): void {
@@ -161,7 +168,10 @@ export class LevelSelectScene extends Phaser.Scene {
           AudioManager.playSFX('button_click');
           this.cameras.main.fadeOut(300, 0, 0, 0);
           this.cameras.main.once('camerafadeoutcomplete', () => {
-            this.scene.start('BattleScene', { levelId: level.id });
+            this.scene.start('BattleScene', {
+              levelId: level.id,
+              ...(this.autoPlay ? { autoPlay: true } : {}),
+            });
           });
         });
       }

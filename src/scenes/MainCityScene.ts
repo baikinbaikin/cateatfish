@@ -18,7 +18,7 @@ export class MainCityScene extends Phaser.Scene {
     this.createTitle();
     this.createPartyPreview();
     this.createLevelProgress();
-    this.createComingSoon();
+    this.createAutoPlay();
     this.createBottomNav();
   }
 
@@ -211,20 +211,56 @@ export class MainCityScene extends Phaser.Scene {
     });
   }
 
-  // === Zone C3: Coming Soon (y=420~540) ===
-  private createComingSoon(): void {
+  // === Zone C3: Auto-Play (y=420~540) ===
+  private createAutoPlay(): void {
     this.add.rectangle(GAME_WIDTH / 2, 480, 320, 110, 0x161622)
       .setStrokeStyle(1, 0x282840);
 
-    this.add.text(GAME_WIDTH / 2, 465, '— 喵咪商店 —', {
+    this.add.text(GAME_WIDTH / 2, 445, '— 自動試玩 —', {
       fontSize: '11px',
-      color: '#555566',
+      color: '#888899',
       fontFamily: 'monospace',
     }).setOrigin(0.5);
 
-    this.add.text(GAME_WIDTH / 2, 490, '即將開放喵！', {
-      fontSize: '10px',
-      color: '#444455',
+    // "全部 12 關" button
+    const allBtn = this.add.text(GAME_WIDTH / 2 - 55, 480, '[ 全 12 關 ]', {
+      fontSize: '13px',
+      color: '#44ccff',
+      fontFamily: 'monospace',
+      fontStyle: 'bold',
+    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+    allBtn.on('pointerover', () => allBtn.setColor('#ffffff'));
+    allBtn.on('pointerout', () => allBtn.setColor('#44ccff'));
+    allBtn.on('pointerdown', () => {
+      AudioManager.playSFX('button_click');
+      this.cameras.main.fadeOut(300, 0, 0, 0);
+      this.cameras.main.once('camerafadeoutcomplete', () => {
+        this.scene.start('BattleScene', { levelId: 1, autoPlay: true, autoPlayAll: true });
+      });
+    });
+
+    // "單關" button
+    const singleBtn = this.add.text(GAME_WIDTH / 2 + 65, 480, '[ 單關 ]', {
+      fontSize: '13px',
+      color: '#ffcc00',
+      fontFamily: 'monospace',
+      fontStyle: 'bold',
+    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+    singleBtn.on('pointerover', () => singleBtn.setColor('#ffffff'));
+    singleBtn.on('pointerout', () => singleBtn.setColor('#ffcc00'));
+    singleBtn.on('pointerdown', () => {
+      AudioManager.playSFX('button_click');
+      this.cameras.main.fadeOut(300, 0, 0, 0);
+      this.cameras.main.once('camerafadeoutcomplete', () => {
+        this.scene.start('LevelSelectScene', { autoPlay: true });
+      });
+    });
+
+    this.add.text(GAME_WIDTH / 2, 510, '🤖 觀看 Bot 自動對戰', {
+      fontSize: '9px',
+      color: '#555566',
       fontFamily: 'monospace',
     }).setOrigin(0.5);
   }
