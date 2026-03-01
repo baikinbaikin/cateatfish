@@ -42,6 +42,7 @@ async function getGamePhase(page: Page): Promise<string> {
     if (!game) return 'NO_GAME';
     const scene = game.scene.getScene('BattleScene') as any;
     if (!scene) return 'NO_SCENE';
+    if (!scene.scene.isActive()) return 'NOT_ACTIVE';
     return scene.phase ?? 'UNKNOWN';
   });
 }
@@ -54,6 +55,23 @@ async function waitForPhase(page: Page, targets: string[], timeoutMs: number): P
     await page.waitForTimeout(300);
   }
   return await getGamePhase(page);
+}
+
+async function waitForBattleReady(page: Page, timeoutMs = 15000): Promise<boolean> {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    const ready = await page.evaluate(() => {
+      const game = (window as any).phaserGame;
+      if (!game) return false;
+      const scene = game.scene.getScene('BattleScene') as any;
+      if (!scene || !scene.scene.isActive()) return false;
+      if (!scene.battleManager) return false;
+      return scene.phase === 'PLAYER';
+    });
+    if (ready) return true;
+    await page.waitForTimeout(300);
+  }
+  return false;
 }
 
 /** Inject a boss enemy into the current battle by replacing the first enemy */
@@ -201,8 +219,8 @@ test.describe('Boss Mechanics — E2E', () => {
     await clickAt(page, box, LEVEL_1_BTN.x, LEVEL_1_BTN.y);
     await page.waitForTimeout(1000);
 
-    const battlePhase = await waitForPhase(page, ['PLAYER'], 10000);
-    expect(battlePhase).toBe('PLAYER');
+    const ready = await waitForBattleReady(page);
+    expect(ready).toBe(true);
 
     // 3. Inject boss enemy
     const injectResult = await injectBossEnemy(page);

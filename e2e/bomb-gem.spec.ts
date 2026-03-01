@@ -42,6 +42,7 @@ async function getGamePhase(page: Page): Promise<string> {
     if (!game) return 'NO_GAME';
     const scene = game.scene.getScene('BattleScene') as any;
     if (!scene) return 'NO_SCENE';
+    if (!scene.scene.isActive()) return 'NOT_ACTIVE';
     return scene.phase ?? 'UNKNOWN';
   });
 }
@@ -56,18 +57,27 @@ async function waitForPhase(page: Page, targets: string[], timeoutMs: number): P
   return await getGamePhase(page);
 }
 
+async function waitForBattleReady(page: Page, timeoutMs = 15000): Promise<boolean> {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    const ready = await page.evaluate(() => {
+      const game = (window as any).phaserGame;
+      if (!game) return false;
+      const scene = game.scene.getScene('BattleScene') as any;
+      if (!scene || !scene.scene.isActive()) return false;
+      if (!scene.battleManager) return false;
+      return scene.phase === 'PLAYER';
+    });
+    if (ready) return true;
+    await page.waitForTimeout(300);
+  }
+  return false;
+}
+
 /**
- * Inject board where swapping (3,2)↔(3,3) creates a horizontal 5-RED match:
- *   Row 3: R R R P R R → after swap (3,2)↔(3,3): R R P R R R (no match!)
- *   Wait — let me design this correctly.
- *   Row 3: R R P R R R → swap (3,2)↔(3,3): R R R R R R (but that's 6)
- *   Better: row 3 cols 0-4 = R R G R R, swap (3,2)↔(3,3) doesn't work.
- *   Let's use: row 3 = R R B R R B G, swap (3,0)↔(3,1) won't work either.
- *
- *   Simpler: swap creates 5 in a row.
- *   Row 3: R R G R R R → swap (3,2)↔ something doesn't make 5.
- *   Let me use: row 3 = R R G R R B G with an R at (2,2).
- *   Swap (2,2)↔(3,2): puts R at (3,2) → row 3: R R R R R B G = 5 match!
+ * Inject board where swapping (2,2)↔(3,2) creates a horizontal 5-RED match:
+ *   Row 3: R R G R R B G → after swap (2,2)=R goes to (3,2):
+ *   Row 3: R R R R R B G = 5-match RED
  */
 async function inject5MatchBoard(page: Page) {
   await page.evaluate(({ ROWS, COLS }) => {
@@ -143,6 +153,20 @@ async function findBombTile(page: Page): Promise<{ row: number; col: number; col
   });
 }
 
+/** Set all enemies to very high HP so 5-match damage won't kill them */
+async function fortifyEnemies(page: Page) {
+  await page.evaluate(() => {
+    const game = (window as any).phaserGame;
+    if (!game) return;
+    const scene = game.scene.getScene('BattleScene') as any;
+    if (!scene?.battleManager) return;
+    for (const enemy of scene.battleManager.enemies) {
+      enemy.hp = 99999;
+      enemy.maxHp = 99999;
+    }
+  });
+}
+
 const NAV_BATTLE = { x: 135, y: 590 };
 const LEVEL_1_BTN = { x: 180, y: 124 };
 
@@ -163,44 +187,41 @@ test.describe('Bomb Gem — E2E', () => {
     await clickAt(page, box, LEVEL_1_BTN.x, LEVEL_1_BTN.y);
     await page.waitForTimeout(1000);
 
-    const battlePhase = await waitForPhase(page, ['PLAYER'], 10000);
-    expect(battlePhase).toBe('PLAYER');
+    const ready = await waitForBattleReady(page);
+    expect(ready).toBe(true);
 
-    // 3. Inject 5-match board
+    // 3. Fortify enemies so 5-match damage won't kill them and cause wave/battle end
+    await fortifyEnemies(page);
+
+    // 4. Inject 5-match board
     await inject5MatchBoard(page);
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${SCREENSHOT_DIR}/bomb-01-injected-board.png` });
 
-    // 4. No bomb yet
+    // 5. No bomb yet
     let bomb = await findBombTile(page);
     expect(bomb).toBeNull();
 
-    // 5. Force swap (2,2)↔(3,2) → 5-RED match
+    // 6. Force swap (2,2)↔(3,2) → 5-RED match
     const swapResult = await forceSwap(page, 2, 2, 3, 2);
     expect(swapResult).toBe('OK');
 
-    // 6. Wait for chain timer (5s) + resolution
+    // 7. Wait for chain timer (5s) + resolution
     await page.waitForTimeout(6500);
     await page.screenshot({ path: `${SCREENSHOT_DIR}/bomb-02-during-resolve.png` });
 
-    // 7. Wait for resolution to complete
+    // 8. Wait for resolution to complete
     const finalPhase = await waitForPhase(page, ['PLAYER', 'RESULT'], 20000);
     await page.screenshot({ path: `${SCREENSHOT_DIR}/bomb-03-after-resolve.png` });
 
-    // 8. Check bomb exists on the board
+    // 9. Check bomb exists on the board
     bomb = await findBombTile(page);
     console.log('Bomb tile:', bomb);
     console.log('Final phase:', finalPhase);
 
     // The 5-match should have spawned a RED bomb
-    // (It's possible the battle ended if damage killed all enemies, but bomb should still be on board)
-    if (finalPhase === 'PLAYER') {
-      expect(bomb).not.toBeNull();
-      expect(bomb!.color).toBe(0); // RED = 0
-    } else {
-      // If battle ended (RESULT), the scene may have transitioned
-      // Accept this as a valid outcome - the bomb logic worked during resolve
-      console.log('Battle ended during resolve — bomb logic executed during chain');
-    }
+    // With fortified enemies, battle should still be in PLAYER phase
+    expect(bomb).not.toBeNull();
+    expect(bomb!.color).toBe(0); // RED = 0
   });
 });

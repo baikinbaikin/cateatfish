@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.13.0] - 2026-03-01
+### Fixed
+- E2E 測試 11 項修復（pause×5、star-rating×3、aoe×1、bomb×1、boss×1），全 37 項通過
+- pause/star-rating 導航座標錯誤：START_BTN 改為底部導航 NAV_BATTLE + LEVEL_1_BTN 座標校正
+- pause/star-rating 存檔格式過舊（v0.6.0）：更新為 v0.13.0 含 selectedPartyIds、heroInstances、musicVolume、sfxVolume
+- aoe/bomb/boss 測試 BattleScene 就緒假陽性：getGamePhase() 加入 scene.isActive() 檢查，避免未啟動的 scene 返回預設 'PLAYER'
+- 所有戰鬥測試新增 waitForBattleReady() 輪詢（isActive + battleManager 存在 + phase=PLAYER）
+- bomb-gem 測試先將敵人 HP 設為 99999，防止 5-match 傷害殺死敵人導致 wave 推進/結束
+
 ## [0.13.0] - 2026-02-28
 ### Added
 - E2E 全關卡自動通關測試系統（`e2e/full-playthrough.spec.ts`）
