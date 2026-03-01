@@ -9,7 +9,17 @@ export default defineConfig({
     hasTouch: true,
   },
   projects: [
-    { name: 'chromium', use: { browserName: 'chromium' } },
+    {
+      name: 'chromium',
+      use: { browserName: 'chromium' },
+      testIgnore: 'full-playthrough.spec.ts',
+    },
+    {
+      name: 'playthrough',
+      use: { browserName: 'chromium' },
+      testMatch: 'full-playthrough.spec.ts',
+      timeout: 900_000,
+    },
   ],
   webServer: {
     command: 'npx vite dev --port 5174',
