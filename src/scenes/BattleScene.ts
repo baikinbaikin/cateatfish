@@ -77,6 +77,11 @@ export class BattleScene extends Phaser.Scene {
   private autoMoveScheduled: boolean = false;
   private autoRoundCount: number = 0;
 
+  // Board border state
+  private boardBorder!: Phaser.GameObjects.Rectangle;
+  private borderState: 'idle' | 'chaining' | 'locked' = 'locked';
+  private borderPulseTween: Phaser.Tweens.Tween | null = null;
+
   // Accumulated matches during chain timer
   private pendingMatches: MatchGroup[] = [];
 
@@ -167,13 +172,14 @@ export class BattleScene extends Phaser.Scene {
     this.heroRenderer = new HeroBattleRenderer(this);
 
     // Board background
-    this.add.rectangle(
+    this.boardBorder = this.add.rectangle(
       BOARD_OFFSET_X + (BOARD_COLS * TILE_SIZE) / 2,
       BOARD_OFFSET_Y + (BOARD_ROWS * TILE_SIZE) / 2,
       BOARD_COLS * TILE_SIZE + 4,
       BOARD_ROWS * TILE_SIZE + 4,
       0x111122,
-    ).setStrokeStyle(1, 0x333355);
+    ).setStrokeStyle(2, 0x333355);
+    this.borderState = 'locked';
 
     // Board
     this.board = new Board();
@@ -275,6 +281,7 @@ export class BattleScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     if (this.isPaused) return;
     this.battleElapsedMs += delta;
+    this.updateBoardBorder();
     if (this.phase !== 'PLAYER') return;
 
     if (this.chainTimer.state === 'running') {
@@ -311,6 +318,56 @@ export class BattleScene extends Phaser.Scene {
         }
         this.autoMoveScheduled = false;
       });
+    }
+  }
+
+  private updateBoardBorder(): void {
+    // Determine target state
+    let target: 'idle' | 'chaining' | 'locked';
+    if (this.phase === 'PLAYER' && !this.inputLocked && this.chainTimer.state === 'idle') {
+      target = 'idle';
+    } else if (this.phase === 'PLAYER' && this.chainTimer.state === 'running') {
+      target = 'chaining';
+    } else {
+      target = 'locked';
+    }
+
+    if (target !== this.borderState) {
+      // Stop existing pulse tween on state change
+      if (this.borderPulseTween) {
+        this.borderPulseTween.stop();
+        this.borderPulseTween = null;
+        this.boardBorder.setAlpha(1);
+      }
+      this.borderState = target;
+
+      if (target === 'idle') {
+        this.boardBorder.setStrokeStyle(2, 0x2ecc71);
+        this.borderPulseTween = this.tweens.add({
+          targets: this.boardBorder,
+          alpha: { from: 1.0, to: 0.6 },
+          duration: 800,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+      } else if (target === 'locked') {
+        this.boardBorder.setStrokeStyle(2, 0x333355);
+      }
+    }
+
+    // Chaining: update border color every frame to follow timer progress
+    if (target === 'chaining') {
+      const remaining = 1 - this.chainTimer.progress;
+      let color: number;
+      if (remaining > 0.5) {
+        color = 0x2ecc71; // green
+      } else if (remaining > 0.25) {
+        color = 0xf1c40f; // yellow
+      } else {
+        color = 0xe74c3c; // red
+      }
+      this.boardBorder.setStrokeStyle(2, color);
     }
   }
 
@@ -524,6 +581,11 @@ export class BattleScene extends Phaser.Scene {
           type: group.type,
         });
       }
+    }
+
+    // Apply persistent matched visual to newly matched tiles
+    for (const t of newTiles) {
+      this.boardRenderer.applyMatchedVisual(t);
     }
 
     AudioManager.playSFX('tile_match');

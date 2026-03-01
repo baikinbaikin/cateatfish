@@ -70,6 +70,23 @@ export class BoardRenderer {
     });
   }
 
+  /** Apply persistent visual to a matched tile: semi-transparent + shrink pulse. */
+  applyMatchedVisual(tile: TileData): void {
+    const sprite = this.spriteMap.get(tile.id);
+    if (!sprite || sprite.getData('isMatched')) return;
+    sprite.setData('isMatched', true);
+    sprite.setAlpha(0.45);
+    this.scene.tweens.add({
+      targets: sprite,
+      scaleX: sprite.scaleX * 0.85,
+      scaleY: sprite.scaleY * 0.85,
+      duration: 400,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+  }
+
   /** Scan board for bomb tiles and add pulse effect to their sprites. */
   updateBombVisuals(): void {
     for (let r = 0; r < BOARD_ROWS; r++) {
