@@ -11,6 +11,10 @@
 - 高亮前重設 sprite alpha 為 1，修復配對寶石閃爍不可見問題
 - 新填充寶石立即設 alpha=0，防止掉落動畫前的 1-frame 閃現
 
+### Changed
+- window 全域變數 (phaserGame、__audioManager) 限定 DEV 模式，production build 不暴露
+- Vite production build 關閉 sourcemap，防止原始碼洩露
+
 ## [0.14.0] - 2026-03-01
 ### Added
 - 新手教學系統：首次進入 Level 1 時自動觸發 3 步驟互動教學
